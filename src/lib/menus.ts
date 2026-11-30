@@ -40,6 +40,7 @@ export const MENUS: MenuDef[] = [
   { key: "ranking", label: "Ranking", path: "/ranking", icon: "Trophy", sidebar: true, minLevel: "approved" },
   { key: "missions", label: "LionsPass", path: "/missions", icon: "Target", sidebar: true, minLevel: "approved" },
   { key: "lions-history", label: "Lions history", path: "/lions-history", icon: "BookOpen", sidebar: true, minLevel: "approved" },
+  { key: "memorial", label: "Memorial", path: "/memorial", icon: "Flower2", sidebar: true, minLevel: "approved" },
   { key: "polls", label: "Enquetes", path: "/polls", icon: "BarChart3", sidebar: true, minLevel: "approved" },
   { key: "friends", label: "Amigos", path: "/friends", icon: "Users", sidebar: true, minLevel: "approved" },
   { key: "groups", label: "Grupos", path: "/groups", icon: "Users2", sidebar: true, minLevel: "approved" },

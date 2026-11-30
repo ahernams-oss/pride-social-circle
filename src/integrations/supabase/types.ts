@@ -842,6 +842,68 @@ export type Database = {
         }
         Relationships: []
       }
+      memorial_tributes: {
+        Row: {
+          avatar_url: string | null
+          birth_date: string | null
+          city: string
+          club_name: string
+          created_at: string
+          created_by: string
+          death_date: string
+          full_name: string
+          id: string
+          lions_title: string | null
+          member_id: string | null
+          photo_path: string | null
+          tribute: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          city?: string
+          club_name: string
+          created_at?: string
+          created_by: string
+          death_date: string
+          full_name: string
+          id?: string
+          lions_title?: string | null
+          member_id?: string | null
+          photo_path?: string | null
+          tribute: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          birth_date?: string | null
+          city?: string
+          club_name?: string
+          created_at?: string
+          created_by?: string
+          death_date?: string
+          full_name?: string
+          id?: string
+          lions_title?: string | null
+          member_id?: string | null
+          photo_path?: string | null
+          tribute?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memorial_tributes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string

@@ -29,6 +29,7 @@ import { Route as AppFriendsRouteImport } from './routes/_app/friends'
 import { Route as AppGroupsRouteImport } from './routes/_app/groups'
 import { Route as AppKioskRouteImport } from './routes/_app/kiosk'
 import { Route as AppLionsHistoryRouteImport } from './routes/_app/lions-history'
+import { Route as AppMemorialRouteImport } from './routes/_app/memorial'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppMissionsRouteImport } from './routes/_app/missions'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
@@ -145,6 +146,11 @@ const AppLionsHistoryRoute = AppLionsHistoryRouteImport.update({
   path: '/lions-history',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMemorialRoute = AppMemorialRouteImport.update({
+  id: '/memorial',
+  path: '/memorial',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMessagesRoute = AppMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/groups': typeof AppGroupsRoute
   '/kiosk': typeof AppKioskRoute
   '/lions-history': typeof AppLionsHistoryRouteWithChildren
+  '/memorial': typeof AppMemorialRoute
   '/messages': typeof AppMessagesRoute
   '/missions': typeof AppMissionsRoute
   '/notifications': typeof AppNotificationsRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/friends': typeof AppFriendsRoute
   '/groups': typeof AppGroupsRoute
   '/kiosk': typeof AppKioskRoute
+  '/memorial': typeof AppMemorialRoute
   '/messages': typeof AppMessagesRoute
   '/missions': typeof AppMissionsRoute
   '/notifications': typeof AppNotificationsRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/_app/groups': typeof AppGroupsRoute
   '/_app/kiosk': typeof AppKioskRoute
   '/_app/lions-history': typeof AppLionsHistoryRouteWithChildren
+  '/_app/memorial': typeof AppMemorialRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/missions': typeof AppMissionsRoute
   '/_app/notifications': typeof AppNotificationsRoute
@@ -361,6 +370,7 @@ export interface FileRouteTypes {
     | '/groups'
     | '/kiosk'
     | '/lions-history'
+    | '/memorial'
     | '/messages'
     | '/missions'
     | '/notifications'
@@ -396,6 +406,7 @@ export interface FileRouteTypes {
     | '/friends'
     | '/groups'
     | '/kiosk'
+    | '/memorial'
     | '/messages'
     | '/missions'
     | '/notifications'
@@ -434,6 +445,7 @@ export interface FileRouteTypes {
     | '/_app/groups'
     | '/_app/kiosk'
     | '/_app/lions-history'
+    | '/_app/memorial'
     | '/_app/messages'
     | '/_app/missions'
     | '/_app/notifications'
@@ -605,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLionsHistoryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/memorial': {
+      id: '/_app/memorial'
+      path: '/memorial'
+      fullPath: '/memorial'
+      preLoaderRoute: typeof AppMemorialRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/messages': {
       id: '/_app/messages'
       path: '/messages'
@@ -764,6 +783,7 @@ interface AppRouteChildren {
   AppGroupsRoute: typeof AppGroupsRoute
   AppKioskRoute: typeof AppKioskRoute
   AppLionsHistoryRoute: typeof AppLionsHistoryRouteWithChildren
+  AppMemorialRoute: typeof AppMemorialRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppMissionsRoute: typeof AppMissionsRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
@@ -790,6 +810,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGroupsRoute: AppGroupsRoute,
   AppKioskRoute: AppKioskRoute,
   AppLionsHistoryRoute: AppLionsHistoryRouteWithChildren,
+  AppMemorialRoute: AppMemorialRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppMissionsRoute: AppMissionsRoute,
   AppNotificationsRoute: AppNotificationsRoute,

@@ -9,8 +9,19 @@ import { BirthdayMessage } from "@/components/BirthdayMessage";
 import { isBirthdayToday, shouldCongratulateProfile } from "@/lib/birthday-message";
 import { ProfileCongratsMessage } from "@/components/ProfileCongratsMessage";
 import { completeness } from "@/lib/profile-completeness";
+import { MemorialFeedCard } from "@/components/MemorialFeedCard";
 
-export const Route = createFileRoute("/_app/feed")({ component: FeedPage });
+export const Route = createFileRoute("/_app/feed")({
+  component: FeedPage,
+  head: () => ({ meta: [
+    { title: "Feed | Lions Connecta" },
+    { name: "description", content: "Publicações, homenagens e novidades da comunidade Lions do Distrito LC-11." },
+    { property: "og:title", content: "Feed | Lions Connecta" },
+    { property: "og:description", content: "Acompanhe as publicações e homenagens da comunidade Lions do Distrito LC-11." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+});
 
 function FeedPage() {
   const { user } = useAuth();
@@ -94,6 +105,7 @@ function FeedPage() {
     <div className="space-y-4">
       {myBirthday && <BirthdayMessage nome={myBirthday} />}
       {congratsName && user && <ProfileCongratsMessage nome={congratsName} userId={user.id} />}
+      <MemorialFeedCard />
       <FeedPolls />
       <CreatePost onCreated={load} />
       {loading ? (

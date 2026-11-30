@@ -1,4 +1,6 @@
 # Tasks
+- [x] Create a permission-controlled Memorial for publishing and viewing Lions tribute pages.
+- [x] Highlight the latest Memorial tribute at the top of the Feed.
 - [x] Add authorized administrative award registration and permissions.
 - [x] Display each member's courses, certificates and titles in Lions history.
 - [x] Verify registration and access controls.
