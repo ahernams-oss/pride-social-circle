@@ -27,7 +27,7 @@ export const sendCredencialEmail = createServerFn({ method: "POST" })
         data: new Date(e.data_eleicao + "T12:00:00").toLocaleDateString("pt-BR"),
         codigo: codigoUrna(d.codigo_acesso, birth),
       },
-      replyTo: "connceta@lionslc11.org.br",
+      replyTo: "connecta@lionslc11.org.br",
       idempotencyKey: `credencial-delegado-${d.id}-${data.email.toLowerCase()}-${Date.now()}`,
     });
     return { sent: r.sent };
