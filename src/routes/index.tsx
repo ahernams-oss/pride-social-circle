@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   ThumbsUp,
   Globe,
+  LogIn,
 } from "lucide-react";
 import { useEffect } from "react";
 import distritoLogo from "@/assets/distrito-lc11-logo.png.asset.json";
@@ -150,13 +151,6 @@ function Landing() {
           <div className="flex items-center gap-3">
             <Button
               asChild
-              variant="outline"
-              className="rounded-lg border-2 border-primary px-6 font-bold text-primary hover:bg-primary hover:text-primary-foreground"
-            >
-              <Link to="/login">Entrar</Link>
-            </Button>
-            <Button
-              asChild
               className="rounded-lg bg-gold px-6 font-bold text-gold-foreground hover:bg-gold/90"
             >
               <Link to="/signup">Cadastre-se</Link>
@@ -198,7 +192,9 @@ function Landing() {
               variant="outline"
               className="gap-2 rounded-xl border-2 border-primary px-8 font-bold text-primary hover:bg-secondary"
             >
-              <a href="#como-participar">Veja como funciona</a>
+              <Link to="/login">
+                <LogIn className="h-5 w-5" /> Entrar
+              </Link>
             </Button>
           </div>
         </div>
