@@ -271,9 +271,9 @@ function CandidaturasList({ items, isAdmin, onChanged }: { items: Candidatura[];
             {list.map((c) => (
               <Card key={c.id}><CardContent className="flex items-start justify-between gap-2 py-3">
                 <div className="flex items-start gap-3">
-                  <Avatar className="h-24 w-24 shrink-0 rounded-md sm:h-28 sm:w-28">
+                  <Avatar className="h-[168px] w-[168px] shrink-0 rounded-md sm:h-[196px] sm:w-[196px]">
                     {c.foto_url ? <AvatarImage src={c.foto_url} alt={c.nome} className="object-cover" /> : null}
-                    <AvatarFallback className="rounded-md text-xl">{c.nome.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="rounded-md text-3xl">{c.nome.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div>
                   <div className="font-medium">{c.numero ? `${c.numero} — ` : ""}{c.nome}</div>
