@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Building2, Plus, Trash2, Pencil, X } from "lucide-react";
+import { Building2, Plus, Trash2, Pencil, X, Ban, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/clubs")({ component: ClubsPage });
@@ -19,6 +19,7 @@ type Club = {
   district: string;
   founded_year: number | null;
   description: string;
+  is_suspended: boolean;
 };
 
 function ClubsPage() {
@@ -88,6 +89,17 @@ function ClubsPage() {
     load();
   };
 
+  const toggleSuspend = async (c: Club) => {
+    const next = !c.is_suspended;
+    if (next && !confirm(`Suspender ${c.name}? Ele deixará de aparecer nas listas e no cadastro.`)) return;
+    const { error } = await supabase.from("clubs").update({ is_suspended: next }).eq("id", c.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(next ? "Clube suspenso" : "Clube reativado");
+    load();
+  };
+
+  const visibleClubs = isAdmin ? clubs : clubs.filter((c) => !c.is_suspended);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -138,12 +150,12 @@ function ClubsPage() {
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Carregando...</p>
-      ) : clubs.length === 0 ? (
+      ) : visibleClubs.length === 0 ? (
         <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum clube cadastrado ainda.</CardContent></Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {clubs.map((c) => (
-            <Card key={c.id}>
+          {visibleClubs.map((c) => (
+            <Card key={c.id} className={c.is_suspended ? "opacity-60 border-dashed" : ""}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -151,7 +163,10 @@ function ClubsPage() {
                       <Building2 className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="font-semibold truncate">{c.name}</div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-semibold truncate">{c.name}</span>
+                        {c.is_suspended && <span className="shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive">Suspenso</span>}
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         {[c.city, c.district].filter(Boolean).join(" • ")}
                         {c.founded_year ? ` • desde ${c.founded_year}` : ""}
@@ -161,6 +176,9 @@ function ClubsPage() {
                   </div>
                   {isAdmin && (
                     <div className="flex gap-1">
+                      <Button size="icon" variant="ghost" title={c.is_suspended ? "Reativar clube" : "Suspender clube"} aria-label={c.is_suspended ? "Reativar clube" : "Suspender clube"} onClick={() => toggleSuspend(c)}>
+                        {c.is_suspended ? <CircleCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                      </Button>
                       <Button size="icon" variant="ghost" onClick={() => startEdit(c)}><Pencil className="h-4 w-4" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => remove(c.id)}><Trash2 className="h-4 w-4" /></Button>
                     </div>

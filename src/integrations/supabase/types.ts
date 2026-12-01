@@ -209,6 +209,7 @@ export type Database = {
           district: string
           founded_year: number | null
           id: string
+          is_suspended: boolean
           name: string
           updated_at: string
         }
@@ -220,6 +221,7 @@ export type Database = {
           district?: string
           founded_year?: number | null
           id?: string
+          is_suspended?: boolean
           name: string
           updated_at?: string
         }
@@ -231,6 +233,7 @@ export type Database = {
           district?: string
           founded_year?: number | null
           id?: string
+          is_suspended?: boolean
           name?: string
           updated_at?: string
         }
