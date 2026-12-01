@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add and verify manifest-only home-screen installation with Lions app icons (no offline caching).
 - [x] Create a permission-controlled Memorial for publishing and viewing Lions tribute pages.
 - [x] Highlight the latest Memorial tribute at the top of the Feed.
 - [x] Add authorized administrative award registration and permissions.

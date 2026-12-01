@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Home-screen installation uses a static manifest and icons with root head links only; do not add an app-shell service worker unless offline support is requested, to keep previews and updates cache-safe.
+
 - The signup club directory uses a public read-only SQL function exposing only club IDs, names and cities, called through a publishable server client; this supports signed-out registration without exposing club owners or widening table access.
 - Each sidebar destination has a dedicated content route and an entry in the shared menu registry, so navigation and access-level configuration stay aligned.
 - Member awards use recipient-scoped reads and explicit laurear view/create/edit permissions in RLS; edits preserve original attribution and automatically record the latest editor and timestamp, while deletion stays blocked.
