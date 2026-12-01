@@ -9,3 +9,4 @@
 - Profile award sections reuse LionsAwards with the viewed recipient ID; database visibility rules remain authoritative so visiting a profile does not widen award access.- Poll votes are readable only by the voter; members see totals through a security-definer results function, and the vote insert policy enforces the poll's start/end window so results stay anonymous and timing can't be bypassed.
 - Super administrators live in a server-managed table; DB functions, a profile trigger and the password-reset server function refuse changes to them, so UI hiding is never the only protection.
 - Event forms store questions as JSON on the form row; responses are one per member and readable only by the respondent, admins or the event creator.
+- IDLL certificates render on the official art with participant/signer data from idll_* tables; signers may only update their own drawn signature (trigger locks other fields), so signatures cannot be forged by other users.

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Menu as MenuIcon, Home, MessageCircle, Bell, Shield, LogOut, User as UserIcon, Users, Users2, Building2, Trophy, BookOpen, Calendar, Target, Landmark, Award, BadgeCheck, Globe, FileText, Vote, Monitor, Gavel, BarChart3, Flower2 } from "lucide-react";
+import { Menu as MenuIcon, Home, MessageCircle, Bell, Shield, LogOut, User as UserIcon, Users, Users2, Building2, Trophy, BookOpen, Calendar, Target, Landmark, Award, BadgeCheck, Globe, FileText, Vote, Monitor, Gavel, BarChart3, Flower2, GraduationCap } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 const MENU_ICONS: Record<string, typeof Home> = {
   Home, MessageCircle, Bell, Shield, UserIcon, Users, Users2, Building2, Trophy, BookOpen, BarChart3,
-  Calendar, Target, Landmark, Award, BadgeCheck, Globe, FileText, Vote, Monitor, Gavel, Flower2,
+  Calendar, Target, Landmark, Award, BadgeCheck, Globe, FileText, Vote, Monitor, Gavel, Flower2, GraduationCap,
 };
 
 function initials(name: string) {

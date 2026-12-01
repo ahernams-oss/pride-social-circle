@@ -724,6 +724,109 @@ export type Database = {
         }
         Relationships: []
       }
+      idll_editions: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          place_date: string
+          title: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          place_date?: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          place_date?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      idll_participants: {
+        Row: {
+          created_at: string
+          display_name: string
+          edition_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          edition_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          edition_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "idll_participants_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "idll_editions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      idll_signers: {
+        Row: {
+          created_at: string
+          display_name: string
+          edition_id: string
+          id: string
+          order_index: number
+          role_label: string
+          signature_data: string | null
+          signed_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          edition_id: string
+          id?: string
+          order_index?: number
+          role_label?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          edition_id?: string
+          id?: string
+          order_index?: number
+          role_label?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "idll_signers_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "idll_editions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kiosk_sessions: {
         Row: {
           active: boolean
@@ -1905,6 +2008,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      idll_is_member: {
+        Args: { _edition: string; _user: string }
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }

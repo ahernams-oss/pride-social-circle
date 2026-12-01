@@ -27,6 +27,7 @@ import { Route as AppEventsRouteImport } from './routes/_app/events'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
 import { Route as AppFriendsRouteImport } from './routes/_app/friends'
 import { Route as AppGroupsRouteImport } from './routes/_app/groups'
+import { Route as AppIdllRouteImport } from './routes/_app/idll'
 import { Route as AppKioskRouteImport } from './routes/_app/kiosk'
 import { Route as AppLionsHistoryRouteImport } from './routes/_app/lions-history'
 import { Route as AppMemorialRouteImport } from './routes/_app/memorial'
@@ -134,6 +135,11 @@ const AppFriendsRoute = AppFriendsRouteImport.update({
 const AppGroupsRoute = AppGroupsRouteImport.update({
   id: '/groups',
   path: '/groups',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppIdllRoute = AppIdllRouteImport.update({
+  id: '/idll',
+  path: '/idll',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKioskRoute = AppKioskRouteImport.update({
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/feed': typeof AppFeedRoute
   '/friends': typeof AppFriendsRoute
   '/groups': typeof AppGroupsRoute
+  '/idll': typeof AppIdllRoute
   '/kiosk': typeof AppKioskRoute
   '/lions-history': typeof AppLionsHistoryRouteWithChildren
   '/memorial': typeof AppMemorialRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/feed': typeof AppFeedRoute
   '/friends': typeof AppFriendsRoute
   '/groups': typeof AppGroupsRoute
+  '/idll': typeof AppIdllRoute
   '/kiosk': typeof AppKioskRoute
   '/memorial': typeof AppMemorialRoute
   '/messages': typeof AppMessagesRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/_app/feed': typeof AppFeedRoute
   '/_app/friends': typeof AppFriendsRoute
   '/_app/groups': typeof AppGroupsRoute
+  '/_app/idll': typeof AppIdllRoute
   '/_app/kiosk': typeof AppKioskRoute
   '/_app/lions-history': typeof AppLionsHistoryRouteWithChildren
   '/_app/memorial': typeof AppMemorialRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/friends'
     | '/groups'
+    | '/idll'
     | '/kiosk'
     | '/lions-history'
     | '/memorial'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/friends'
     | '/groups'
+    | '/idll'
     | '/kiosk'
     | '/memorial'
     | '/messages'
@@ -443,6 +454,7 @@ export interface FileRouteTypes {
     | '/_app/feed'
     | '/_app/friends'
     | '/_app/groups'
+    | '/_app/idll'
     | '/_app/kiosk'
     | '/_app/lions-history'
     | '/_app/memorial'
@@ -601,6 +613,13 @@ declare module '@tanstack/react-router' {
       path: '/groups'
       fullPath: '/groups'
       preLoaderRoute: typeof AppGroupsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/idll': {
+      id: '/_app/idll'
+      path: '/idll'
+      fullPath: '/idll'
+      preLoaderRoute: typeof AppIdllRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kiosk': {
@@ -781,6 +800,7 @@ interface AppRouteChildren {
   AppFeedRoute: typeof AppFeedRoute
   AppFriendsRoute: typeof AppFriendsRoute
   AppGroupsRoute: typeof AppGroupsRoute
+  AppIdllRoute: typeof AppIdllRoute
   AppKioskRoute: typeof AppKioskRoute
   AppLionsHistoryRoute: typeof AppLionsHistoryRouteWithChildren
   AppMemorialRoute: typeof AppMemorialRoute
@@ -808,6 +828,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFeedRoute: AppFeedRoute,
   AppFriendsRoute: AppFriendsRoute,
   AppGroupsRoute: AppGroupsRoute,
+  AppIdllRoute: AppIdllRoute,
   AppKioskRoute: AppKioskRoute,
   AppLionsHistoryRoute: AppLionsHistoryRouteWithChildren,
   AppMemorialRoute: AppMemorialRoute,
