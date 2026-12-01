@@ -8,7 +8,7 @@ export function IdllCertificate({ name, body, placeDate, signers, printId }: { n
   return (
     <div id={printId} className="idll-cert relative w-full overflow-hidden rounded-md border bg-white shadow-sm" style={{ aspectRatio: "1491 / 1055", containerType: "inline-size" }}>
       <img src={base.url} alt="" className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-x-[5%] text-center" style={{ top: "34%", fontFamily: "'Great Vibes', cursive", fontSize: name.length > 34 ? "4.6cqw" : "5.6cqw", color: "#111" }}>
+      <div className="absolute inset-x-[5%] text-center" style={{ top: "34%", fontFamily: "'Parisienne', cursive", fontSize: name.length > 34 ? "4.2cqw" : "5cqw", letterSpacing: "0.03em", color: "#0b1f4d" }}>
         {name}
       </div>
       <p className="absolute inset-x-[6%] italic leading-snug" style={{ top: "47%", fontSize: "2.05cqw", color: "#222" }}>{body}</p>

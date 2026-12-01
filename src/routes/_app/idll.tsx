@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/idll")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" }],
+    links: [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Parisienne&display=swap" }],
   }),
 });
 
