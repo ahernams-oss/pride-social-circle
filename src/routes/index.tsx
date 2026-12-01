@@ -151,7 +151,7 @@ function Landing() {
           <div className="flex items-center gap-3">
             <Button
               asChild
-              className="rounded-lg bg-gold px-6 font-bold text-gold-foreground hover:bg-gold/90"
+              className="rounded-lg bg-gold px-6 font-bold text-gold-foreground hover:bg-gold/90 md:mr-[113px]"
             >
               <Link to="/signup">Cadastre-se</Link>
             </Button>
