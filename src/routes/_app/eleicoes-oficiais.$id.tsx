@@ -457,7 +457,18 @@ function buildCredencialMsg(d: Delegado, e: Eleicao) {
 function SendCredencialDialog({ delegado, eleicao, onClose }: { delegado: Delegado | null; eleicao: Eleicao; onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  useEffect(() => { setEmail(""); setPhone(""); }, [delegado?.id]);
+  useEffect(() => {
+    setEmail(""); setPhone("");
+    const aid = delegado?.associado_id;
+    if (!aid) return;
+    let alive = true;
+    supabase.from("profiles").select("email, phone").eq("id", aid).maybeSingle().then(({ data }) => {
+      if (!alive || !data) return;
+      if (data.email) setEmail(data.email);
+      if (data.phone) setPhone(String(data.phone).replace(/\D/g, ""));
+    });
+    return () => { alive = false; };
+  }, [delegado?.id]);
   if (!delegado) return null;
   const msg = buildCredencialMsg(delegado, eleicao);
   const sendEmail = () => {
