@@ -180,15 +180,6 @@ function Landing() {
             <Button
               asChild
               size="lg"
-              className="gap-2 rounded-xl bg-primary px-8 font-bold shadow-lg transition-transform hover:-translate-y-0.5"
-            >
-              <Link to="/signup">
-                <UserPlus className="h-5 w-5" /> Cadastre-se agora
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
               variant="outline"
               className="gap-2 rounded-xl border-2 border-primary px-8 font-bold text-primary hover:bg-secondary"
             >
