@@ -24,7 +24,7 @@ export const Route = createFileRoute("/signup")({
     { title: "Solicitar acesso | Lions Connecta" },
     { name: "description", content: "Solicite acesso ao Lions Connecta e selecione seu clube cadastrado no Distrito LC-11." },
     { property: "og:title", content: "Solicitar acesso | Lions Connecta" },
-    { property: "og:description", content: "Cadastre-se no Lions Connecta com seu clube e cidade." },
+    { property: "og:description", content: "Cadastre-se no Lions Connecta selecionando seu clube cadastrado no Distrito LC-11." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -152,10 +152,6 @@ function SignupPage() {
                   </Command>
                 </PopoverContent>
               </Popover>
-            </div>
-            <div>
-              <Label htmlFor="city">Cidade</Label>
-              <Input id="city" required value={form.city} onChange={upd("city")} />
             </div>
           </div>
           <div>
