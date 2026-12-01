@@ -21,7 +21,9 @@ export const sendCredencialEmail = createServerFn({ method: "POST" })
       birth = p?.birth_date ?? null;
     }
     const { sendTemplateEmail } = await import("./email-templates/send-email");
-    const r = await sendTemplateEmail("credencial-delegado", data.email, {
+    let r;
+    try {
+      r = await sendTemplateEmail("credencial-delegado", data.email, {
       templateData: {
         nome: d.nome, tipo: d.tipo, eleicao: e.titulo,
         data: new Date(e.data_eleicao + "T12:00:00").toLocaleDateString("pt-BR"),
@@ -30,6 +32,12 @@ export const sendCredencialEmail = createServerFn({ method: "POST" })
       replyTo: "connecta@lionslc11.org.br",
       idempotencyKey: `credencial-delegado-${d.id}-${data.email.toLowerCase()}-${Date.now()}`,
     });
+    } catch (err: any) {
+      const m = String(err?.code ?? err?.message ?? "");
+      if (m.includes("domain_not_verified")) throw new Error("O domínio de e-mail ainda está em verificação. Assim que for confirmado, o envio funcionará — tente novamente mais tarde.");
+      console.error("credencial email", err);
+      throw new Error("Não foi possível enviar o e-mail agora. Tente novamente em instantes.");
+    }
     return { sent: r.sent };
   });
 
