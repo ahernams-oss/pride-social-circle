@@ -176,15 +176,15 @@ function Landing() {
             Um espaço para compartilhar ideias, projetos, experiências e fortalecer os laços que
             transformam vidas todos os dias.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
+          <div className="mt-10 flex flex-wrap gap-4">
             <Button
               asChild
               size="lg"
               variant="outline"
-              className="gap-2 rounded-xl border-2 border-primary px-8 font-bold text-primary hover:bg-secondary"
+              className="h-14 gap-3 rounded-2xl border-[3px] border-primary px-12 text-lg font-bold tracking-wide text-primary shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-primary-foreground hover:shadow-xl md:h-16 md:px-14 md:text-xl [&_svg]:size-6"
             >
               <Link to="/login">
-                <LogIn className="h-5 w-5" /> Entrar
+                <LogIn /> Entrar
               </Link>
             </Button>
           </div>
