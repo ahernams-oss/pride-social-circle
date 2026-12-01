@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { AssociadoCombobox, type Associado } from "@/components/AssociadoCombobox";
 import { CandidatoFotoUpload } from "@/components/CandidatoFotoUpload";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { sendCredencialEmail, getLoginEmail } from "@/lib/credencial-email.functions";
 import { assinaturaEletronica, codigoUrna, codigoUrnaCredencial, tituloSiglas } from "@/lib/vf-credencial";
 import { cn } from "@/lib/utils";
 import lciEmblem from "@/assets/lci-emblem.png.asset.json";
@@ -457,25 +458,32 @@ function buildCredencialMsg(d: Delegado, e: Eleicao) {
 function SendCredencialDialog({ delegado, eleicao, onClose }: { delegado: Delegado | null; eleicao: Eleicao; onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     setEmail(""); setPhone("");
     const aid = delegado?.associado_id;
     if (!aid) return;
     let alive = true;
+    getLoginEmail({ data: { userId: aid } }).then((r) => { if (alive && r.email) setEmail(r.email); }).catch(() => {});
     supabase.from("profiles").select("email, phone").eq("id", aid).maybeSingle().then(({ data }) => {
       if (!alive || !data) return;
-      if (data.email) setEmail(data.email);
+      if (data.email) setEmail((cur) => cur || data.email!);
       if (data.phone) setPhone(String(data.phone).replace(/\D/g, ""));
     });
     return () => { alive = false; };
   }, [delegado?.id]);
   if (!delegado) return null;
   const msg = buildCredencialMsg(delegado, eleicao);
-  const sendEmail = () => {
+  const sendEmail = async () => {
     if (!email) return toast.error("Informe o e-mail");
-    const subject = encodeURIComponent(`Credencial — ${eleicao.titulo}`);
-    const body = encodeURIComponent(msg);
-    window.open(`mailto:${email}?subject=${subject}&body=${body}`, "_blank");
+    setSending(true);
+    try {
+      const r = await sendCredencialEmail({ data: { delegadoId: delegado.id, email: email.trim() } });
+      if (r.sent) toast.success(`Credencial enviada para ${email}`);
+      else toast.error("Este e-mail está bloqueado para envios (descadastrado ou com falha anterior)");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Falha ao enviar o e-mail");
+    } finally { setSending(false); }
   };
   const sendWhats = () => {
     if (!phone) return toast.error("Informe o telefone");
@@ -499,11 +507,11 @@ function SendCredencialDialog({ delegado, eleicao, onClose }: { delegado: Delega
             <Label>E-mail</Label>
             <div className="flex gap-2">
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="delegado@exemplo.com" />
-              <Button onClick={sendEmail}><Mail className="mr-2 h-4 w-4" /> E-mail</Button>
+              <Button onClick={sendEmail} disabled={sending}><Mail className="mr-2 h-4 w-4" /> {sending ? "Enviando..." : "E-mail"}</Button>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Os botões abrem o WhatsApp Web e o cliente de e-mail com a mensagem já preenchida — você confirma o envio.
+            O e-mail é enviado direto pelo Connecta para o endereço de acesso do delegado. O WhatsApp abre com a mensagem pronta para você confirmar.
           </p>
         </div>
       </DialogContent>

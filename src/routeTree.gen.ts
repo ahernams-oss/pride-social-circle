@@ -47,6 +47,7 @@ import { Route as AppLionsHistoryCertificadosRouteImport } from './routes/_app/l
 import { Route as AppLionsHistoryTitulosRouteImport } from './routes/_app/lions-history.titulos'
 import { Route as AppProfileIdRouteImport } from './routes/_app/profile.$id'
 import { Route as ApiPublicElectionsRouteImport } from './routes/api/public/elections'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -239,6 +240,12 @@ const ApiPublicElectionsRoute = ApiPublicElectionsRouteImport.update({
   path: '/api/public/elections',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/api/public/elections': typeof ApiPublicElectionsRoute
   '/eleicoes-oficiais/': typeof AppEleicoesOficiaisIndexRoute
   '/lions-history/': typeof AppLionsHistoryIndexRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -315,6 +323,7 @@ export interface FileRoutesByTo {
   '/api/public/elections': typeof ApiPublicElectionsRoute
   '/eleicoes-oficiais': typeof AppEleicoesOficiaisIndexRoute
   '/lions-history': typeof AppLionsHistoryIndexRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -356,6 +365,7 @@ export interface FileRoutesById {
   '/api/public/elections': typeof ApiPublicElectionsRoute
   '/_app/eleicoes-oficiais/': typeof AppEleicoesOficiaisIndexRoute
   '/_app/lions-history/': typeof AppLionsHistoryIndexRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/api/public/elections'
     | '/eleicoes-oficiais/'
     | '/lions-history/'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -434,6 +445,7 @@ export interface FileRouteTypes {
     | '/api/public/elections'
     | '/eleicoes-oficiais'
     | '/lions-history'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -474,6 +486,7 @@ export interface FileRouteTypes {
     | '/api/public/elections'
     | '/_app/eleicoes-oficiais/'
     | '/_app/lions-history/'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -485,6 +498,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   ApiFeedImageRoute: typeof ApiFeedImageRoute
   ApiPublicElectionsRoute: typeof ApiPublicElectionsRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -755,6 +769,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicElectionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -854,6 +875,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   ApiFeedImageRoute: ApiFeedImageRoute,
   ApiPublicElectionsRoute: ApiPublicElectionsRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

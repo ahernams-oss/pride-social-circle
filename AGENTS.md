@@ -10,3 +10,4 @@
 - Super administrators live in a server-managed table; DB functions, a profile trigger and the password-reset server function refuse changes to them, so UI hiding is never the only protection.
 - Event forms store questions as JSON on the form row; responses are one per member and readable only by the respondent, admins or the event creator.
 - IDLL certificates render on the official art with participant/signer data from idll_* tables; signers may only update their own drawn signature (trigger locks other fields), so signatures cannot be forged by other users.
+- Delegate credential emails are sent server-side (admin-checked server function) via the managed email helper to the member's login email; the browser never chooses template or content.
