@@ -1,13 +1,13 @@
 export type RegistryEntry = {
   full_name: string;
-  cpf: string;
-  lion_number: string;
+  cpf: string | null;
+  lion_number: string | null;
   birth_date: string | null;
 };
 
 export const onlyDigits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 
-export function formatCpf(v: string) {
+export function formatCpf(v?: string | null) {
   const d = onlyDigits(v).slice(0, 11);
   return d
     .replace(/^(\d{3})(\d)/, "$1.$2")
@@ -53,26 +53,35 @@ export function parseRegistryRows(rows: Record<string, unknown>[]) {
 
   rows.forEach((row, i) => {
     const full_name = String(pick(row, NAME_KEYS) ?? "").trim();
-    const cpf = onlyDigits(pick(row, CPF_KEYS));
-    const lion_number = onlyDigits(pick(row, LION_KEYS));
+    const cpfDigits = onlyDigits(pick(row, CPF_KEYS));
+    const lionDigits = onlyDigits(pick(row, LION_KEYS));
     const birth_date = toISODate(pick(row, BIRTH_KEYS));
 
     if (!full_name) return invalid.push({ line: i + 2, reason: "Nome ausente" });
-    if (cpf.length !== 11) return invalid.push({ line: i + 2, reason: "CPF inválido" });
-    if (!lion_number) return invalid.push({ line: i + 2, reason: "Número Lion ausente" });
+    if (cpfDigits && cpfDigits.length !== 11) return invalid.push({ line: i + 2, reason: "CPF inválido" });
 
-    valid.push({ full_name, cpf, lion_number, birth_date });
+    valid.push({
+      full_name,
+      cpf: cpfDigits || null,
+      lion_number: lionDigits || null,
+      birth_date,
+    });
   });
 
-  // remove CPFs duplicados dentro do próprio arquivo (mantém o último)
+  // CPFs duplicados são atualizados; registros sem CPF permanecem independentes.
   const byCpf = new Map<string, RegistryEntry>();
-  valid.forEach((v) => byCpf.set(v.cpf, v));
+  const withoutCpf: RegistryEntry[] = [];
+  valid.forEach((v) => {
+    if (v.cpf) byCpf.set(v.cpf, v);
+    else withoutCpf.push(v);
+  });
 
-  return { valid: [...byCpf.values()], invalid };
+  return { valid: [...byCpf.values(), ...withoutCpf], invalid };
 }
 
 export type MatchResult = {
   matched: boolean;
+  found: boolean;
   cpfFound: boolean;
   lionOk: boolean;
   birthOk: boolean;
@@ -83,12 +92,15 @@ export function matchProfile(
   profile: { full_name: string; cpf?: string | null; lion_number?: string | null; birth_date?: string | null },
   registry: Map<string, RegistryEntry>,
 ): MatchResult {
-  const entry = registry.get(onlyDigits(profile.cpf));
-  if (!entry) return { matched: false, cpfFound: false, lionOk: false, birthOk: false, nameOk: false };
+  const cpf = onlyDigits(profile.cpf);
+  const lion = onlyDigits(profile.lion_number);
+  const byCpf = cpf ? registry.get(`cpf:${cpf}`) : undefined;
+  const entry = byCpf ?? (lion ? registry.get(`lion:${lion}`) : undefined);
+  if (!entry) return { matched: false, found: false, cpfFound: false, lionOk: false, birthOk: false, nameOk: false };
 
-  const lionOk = entry.lion_number === onlyDigits(profile.lion_number);
+  const lionOk = !entry.lion_number || !lion || entry.lion_number === lion;
   const birthOk = !entry.birth_date || !profile.birth_date || entry.birth_date === profile.birth_date;
   const nameOk = entry.full_name.trim().toLowerCase() === (profile.full_name ?? "").trim().toLowerCase();
 
-  return { matched: lionOk && birthOk, cpfFound: true, lionOk, birthOk, nameOk };
+  return { matched: lionOk && birthOk, found: true, cpfFound: !!byCpf, lionOk, birthOk, nameOk };
 }

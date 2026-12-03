@@ -87,7 +87,10 @@ function AdminPanel() {
 
   const registryMap = useMemo(() => {
     const m = new Map<string, RegistryEntry>();
-    registry.forEach((r) => m.set(r.cpf, r));
+    registry.forEach((r) => {
+      if (r.cpf) m.set(`cpf:${r.cpf}`, r);
+      if (r.lion_number) m.set(`lion:${r.lion_number}`, r);
+    });
     return m;
   }, [registry]);
 
@@ -249,7 +252,7 @@ function AdminPanel() {
           const m = matchProfile(r, registryMap);
           const cls = m.matched
             ? "border-[#39FF14] bg-[#39FF14]/15 shadow-[0_0_14px_rgba(57,255,20,0.45)]"
-            : m.cpfFound
+            : m.found
               ? "border-destructive/60 bg-destructive/5"
               : "";
           return (
@@ -275,7 +278,7 @@ function AdminPanel() {
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#39FF14] px-2 py-0.5 text-[11px] font-bold text-black">
                     <BadgeCheck className="h-3 w-3" /> Verificado
                   </span>
-                ) : m.cpfFound ? (
+                ) : m.found ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">
                     <AlertTriangle className="h-3 w-3" /> Divergente
                   </span>
@@ -290,7 +293,7 @@ function AdminPanel() {
                 CPF {r.cpf ? formatCpf(r.cpf) : "—"} · Lion {r.lion_number || "—"} ·{" "}
                 {r.birth_date ? new Date(`${r.birth_date}T12:00:00`).toLocaleDateString("pt-BR") : "—"}
               </div>
-              {m.cpfFound && !m.matched && (
+              {m.found && !m.matched && (
                 <div className="mt-1 text-xs font-medium text-destructive">
                   {[!m.lionOk && "número Lion não confere", !m.birthOk && "data de nascimento não confere", !m.nameOk && "nome diferente"]
                     .filter(Boolean).join(" · ")}

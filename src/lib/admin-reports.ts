@@ -77,7 +77,7 @@ export async function buildAdminReport(section: AdminReportSection): Promise<Rep
   if (section === "base") {
     const { data } = await supabase.from("member_registry").select("*").order("full_name");
     return { title: "Base de associados", sheets: [{ name: "Base", columns: ["Nome", "CPF", "Número Lion", "Nascimento"],
-      rows: (data ?? []).map((r) => [r.full_name, r.cpf, r.lion_number, fmtDay(r.birth_date)]) }] };
+      rows: (data ?? []).map((r) => [r.full_name, r.cpf ?? "", r.lion_number ?? "", fmtDay(r.birth_date)]) }] };
   }
   const [{ data }, ps] = await Promise.all([
     supabase.from("member_lions_awards").select("*").order("awarded_on", { ascending: false }), profiles(),

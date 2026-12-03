@@ -51,14 +51,20 @@ export function AdminMemberRegistry() {
       const { valid, invalid } = parseRegistryRows(json);
 
       if (valid.length === 0) {
-        toast.error("Nenhuma linha válida encontrada. Verifique as colunas Nome, CPF, Número Lion e Data de Nascimento.");
+        toast.error("Nenhuma linha válida encontrada. A planilha precisa ter a coluna Nome preenchida.");
         return;
       }
 
-      const { error } = await supabase
-        .from("member_registry")
-        .upsert(valid, { onConflict: "cpf" });
-      if (error) throw new Error(error.message);
+      const withCpf = valid.filter((r) => r.cpf !== null);
+      const withoutCpf = valid.filter((r) => r.cpf === null);
+      if (withCpf.length) {
+        const { error } = await supabase.from("member_registry").upsert(withCpf, { onConflict: "cpf" });
+        if (error) throw new Error(error.message);
+      }
+      if (withoutCpf.length) {
+        const { error } = await supabase.from("member_registry").insert(withoutCpf);
+        if (error) throw new Error(error.message);
+      }
 
       toast.success(
         `${valid.length} associado(s) importado(s)${invalid.length ? ` · ${invalid.length} linha(s) ignorada(s)` : ""}`,
@@ -129,8 +135,9 @@ export function AdminMemberRegistry() {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); }}
         />
         <p className="mt-3 text-xs text-muted-foreground">
-          Colunas aceitas: <strong>Nome</strong>, <strong>CPF</strong>, <strong>Número Lion</strong> e{" "}
-          <strong>Data de Nascimento</strong>. CPFs repetidos são atualizados.
+          Somente <strong>Nome</strong> é obrigatório. <strong>CPF</strong>, <strong>Número Lion</strong> e{" "}
+          <strong>Data de Nascimento</strong> são opcionais. CPFs repetidos são atualizados; sem CPF, a conferência
+          usa o Número Lion quando disponível.
         </p>
       </div>
 
@@ -156,7 +163,7 @@ export function AdminMemberRegistry() {
               <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
                 <span className="min-w-0 flex-1 truncate font-medium">{r.full_name}</span>
                 <span className="text-muted-foreground">{formatCpf(r.cpf)}</span>
-                <Badge variant="outline">Lion {r.lion_number}</Badge>
+                <Badge variant="outline">Lion {r.lion_number || "—"}</Badge>
                 <span className="text-xs text-muted-foreground">
                   {r.birth_date ? new Date(`${r.birth_date}T12:00:00`).toLocaleDateString("pt-BR") : "—"}
                 </span>
