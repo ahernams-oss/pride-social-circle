@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Award, Plus, Pencil, Save } from "lucide-react";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 const labels = { curso: "Curso", certificado: "Certificado", titulo: "Título do Lions" };
 export function AdminLaurear() {
@@ -32,6 +33,7 @@ export function AdminLaurear() {
     if (members.error || awards.error) throw members.error ?? awards.error;
     return { members: members.data ?? [], awards: awards.data ?? [] };
   } });
+  const awardPage = usePagination(data.awards);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!user || (editingId ? !mayEdit : !mayGrant)) return;
@@ -69,10 +71,18 @@ export function AdminLaurear() {
     </form>}
     <h2 className="text-lg font-semibold">Concessões registradas</h2>
     {!data.awards.length && <p className="text-muted-foreground">Nenhuma concessão registrada.</p>}
-    {data.awards.map((award) => <article key={award.id} className="flex items-start justify-between gap-3 rounded-lg border bg-card p-4"><div className="min-w-0"><h3 className="break-words font-semibold">{award.title}</h3><p className="text-sm">{data.members.find((m) => m.id === award.user_id)?.full_name ?? "Companheiro"}</p><p className="text-sm text-muted-foreground">{labels[award.category as keyof typeof labels]} · {new Date(`${award.awarded_on}T12:00:00`).toLocaleDateString("pt-BR")}</p></div>{mayEdit && <Button variant="ghost" size="icon" disabled={saving} aria-label={`Editar ${award.title}`} title="Editar concessão" onClick={() => {
+    {awardPage.pageItems.map((award) => <article key={award.id} className="flex items-start justify-between gap-3 rounded-lg border bg-card p-4"><div className="min-w-0"><h3 className="break-words font-semibold">{award.title}</h3><p className="text-sm">{data.members.find((m) => m.id === award.user_id)?.full_name ?? "Companheiro"}</p><p className="text-sm text-muted-foreground">{labels[award.category as keyof typeof labels]} · {new Date(`${award.awarded_on}T12:00:00`).toLocaleDateString("pt-BR")}</p></div>{mayEdit && <Button variant="ghost" size="icon" disabled={saving} aria-label={`Editar ${award.title}`} title="Editar concessão" onClick={() => {
       setEditingId(award.id);
       setForm({ user_id: award.user_id, category: award.category, title: award.title, institution: award.institution, awarded_on: award.awarded_on, description: award.description, document_url: award.document_url ?? "" });
       window.scrollTo({ top: 0, behavior: "instant" });
     }}><Pencil className="h-4 w-4" /></Button>}</article>)}
+    <PaginationControls
+      currentPage={awardPage.currentPage}
+      totalPages={awardPage.totalPages}
+      shownFrom={awardPage.shownFrom}
+      shownTo={awardPage.shownTo}
+      total={awardPage.total}
+      onPage={awardPage.setPage}
+    />
   </div>;
 }

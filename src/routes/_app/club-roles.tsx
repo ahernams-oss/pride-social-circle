@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BadgeCheck, Plus, Trash2, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/club-roles")({ component: ClubRolesPage });
 
@@ -21,6 +22,7 @@ function ClubRolesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<ClubRole | null>(null);
   const [form, setForm] = useState({ name: "", description: "" });
+  const rolePage = usePagination(roles);
 
   const load = async () => {
     setLoading(true);
@@ -109,7 +111,7 @@ function ClubRolesPage() {
         <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum cargo cadastrado ainda.</CardContent></Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {roles.map((r) => (
+          {rolePage.pageItems.map((r) => (
             <Card key={r.id}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -134,6 +136,14 @@ function ClubRolesPage() {
           ))}
         </div>
       )}
+      <PaginationControls
+        currentPage={rolePage.currentPage}
+        totalPages={rolePage.totalPages}
+        shownFrom={rolePage.shownFrom}
+        shownTo={rolePage.shownTo}
+        total={rolePage.total}
+        onPage={rolePage.setPage}
+      />
     </div>
   );
 }

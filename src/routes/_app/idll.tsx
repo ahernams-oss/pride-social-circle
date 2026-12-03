@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GraduationCap, PenLine, Plus, Printer, Trash2, UserPlus, Crown } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/idll")({
   component: IdllPage,
@@ -161,6 +162,7 @@ function AdminIdll({ editions, signers, participants, onChange, userId }: { edit
   });
   const [form, setForm] = useState({ title: "", body: "", place_date: "" });
   const [open, setOpen] = useState<string | null>(null);
+  const editionPage = usePagination(editions);
 
   const create = async () => {
     if (!form.title.trim()) { toast.error("Informe o nome da turma"); return; }
@@ -185,11 +187,19 @@ function AdminIdll({ editions, signers, participants, onChange, userId }: { edit
         </CardContent>
       </Card>
 
-      {editions.map((ed) => (
+      {editionPage.pageItems.map((ed) => (
         <EditionAdmin key={ed.id} ed={ed} open={open === ed.id} onToggle={() => setOpen(open === ed.id ? null : ed.id)}
           signers={signers.filter((s) => s.edition_id === ed.id)} participants={participants.filter((p) => p.edition_id === ed.id)}
           members={members} onChange={onChange} />
       ))}
+      <PaginationControls
+        currentPage={editionPage.currentPage}
+        totalPages={editionPage.totalPages}
+        shownFrom={editionPage.shownFrom}
+        shownTo={editionPage.shownTo}
+        total={editionPage.total}
+        onPage={editionPage.setPage}
+      />
     </section>
   );
 }
@@ -198,6 +208,8 @@ function EditionAdmin({ ed, open, onToggle, signers, participants, members, onCh
   const [sMember, setSMember] = useState("");
   const [sRole, setSRole] = useState("Instrutor do IDLL");
   const [pMember, setPMember] = useState("");
+  const signerPage = usePagination(signers);
+  const participantPage = usePagination(participants);
   const signed = signers.filter((s) => s.signature_data).length;
 
   const addSigner = async (memberId: string, role: string) => {
@@ -250,13 +262,21 @@ function EditionAdmin({ ed, open, onToggle, signers, participants, members, onCh
 
           <div className="space-y-2">
             <h3 className="font-semibold">Signatários</h3>
-            {signers.map((s) => (
+            {signerPage.pageItems.map((s) => (
               <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border p-2 text-sm">
                 <div className="min-w-0"><span className="font-medium">{s.display_name}</span> <span className="text-muted-foreground">— {s.role_label.replace("\n", " · ")}</span></div>
                 <div className="flex items-center gap-1">{s.signature_data ? <Badge>Assinado</Badge> : <Badge variant="outline">Pendente</Badge>}
                   <Button size="icon" variant="ghost" aria-label="Remover signatário" onClick={() => del("idll_signers", s.id, `Remover ${s.display_name}?`)}><Trash2 className="h-4 w-4" /></Button></div>
               </div>
             ))}
+            <PaginationControls
+              currentPage={signerPage.currentPage}
+              totalPages={signerPage.totalPages}
+              shownFrom={signerPage.shownFrom}
+              shownTo={signerPage.shownTo}
+              total={signerPage.total}
+              onPage={signerPage.setPage}
+            />
             <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto_auto]">
               <select aria-label="Instrutor" className={select} value={sMember} onChange={(e) => setSMember(e.target.value)}>
                 <option value="">Escolha o instrutor...</option>
@@ -278,13 +298,21 @@ function EditionAdmin({ ed, open, onToggle, signers, participants, members, onCh
               <Button variant="outline" onClick={addParticipant}><UserPlus className="h-4 w-4" /> Adicionar participante</Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {participants.map((p) => (
+              {participantPage.pageItems.map((p) => (
                 <span key={p.id} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm">
                   {p.display_name}
                   <button aria-label={`Remover ${p.display_name}`} onClick={() => del("idll_participants", p.id, `Remover ${p.display_name}?`)}><Trash2 className="h-3 w-3" /></button>
                 </span>
               ))}
             </div>
+            <PaginationControls
+              currentPage={participantPage.currentPage}
+              totalPages={participantPage.totalPages}
+              shownFrom={participantPage.shownFrom}
+              shownTo={participantPage.shownTo}
+              total={participantPage.total}
+              onPage={participantPage.setPage}
+            />
           </div>
           <div className="flex justify-end"><Button variant="ghost" className="text-destructive" onClick={() => del("idll_editions", ed.id, "Excluir esta turma e todos os seus certificados?")}><Trash2 className="h-4 w-4" /> Excluir turma</Button></div>
         </CardContent>

@@ -18,6 +18,7 @@ import {
 import { Award, Plus, Trash2, Pencil, X, UserPlus, UserX, CalendarRange } from "lucide-react";
 import { toast } from "sonner";
 import { ANO_LEONISTICO_KEY, anoLeonistico } from "@/lib/birthday-message";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/district-roles")({ component: DistrictRolesPage });
 
@@ -47,6 +48,7 @@ function DistrictRolesPage() {
   const [assignSelect, setAssignSelect] = useState<string>("");
   const [anoLeonisticoValue, setAnoLeonisticoValue] = useState("");
   const [savingAno, setSavingAno] = useState(false);
+  const rolePage = usePagination(roles);
 
   const load = async () => {
     setLoading(true);
@@ -220,7 +222,7 @@ function DistrictRolesPage() {
         <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum cargo cadastrado ainda.</CardContent></Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {roles.map((r) => {
+          {rolePage.pageItems.map((r) => {
             const p = profileOf(r.assigned_user_id);
             const isAssigning = assigningId === r.id;
             return (
@@ -323,6 +325,14 @@ function DistrictRolesPage() {
           })}
         </div>
       )}
+      <PaginationControls
+        currentPage={rolePage.currentPage}
+        totalPages={rolePage.totalPages}
+        shownFrom={rolePage.shownFrom}
+        shownTo={rolePage.shownTo}
+        total={rolePage.total}
+        onPage={rolePage.setPage}
+      />
     </div>
   );
 }

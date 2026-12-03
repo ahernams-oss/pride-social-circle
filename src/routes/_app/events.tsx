@@ -11,6 +11,7 @@ import { Calendar, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EventFormsButton } from "@/components/EventForms";
 import { AttendButton, EventReport, BarChart3 } from "@/components/EventAttendance";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/events")({
   component: EventsPage,
@@ -43,6 +44,7 @@ function EventsPage() {
   const [editing, setEditing] = useState<Event | null>(null);
   const [editForm, setEditForm] = useState({ title: "", description: "", location: "", starts_at: "", ends_at: "", registration_deadline: "" });
   const [form, setForm] = useState({ title: "", description: "", location: "", starts_at: "", ends_at: "", registration_deadline: "" });
+  const eventPage = usePagination(events);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("events").select("*").order("starts_at", { ascending: true });
@@ -137,7 +139,7 @@ function EventsPage() {
       </div>
 
       <div className="space-y-2">
-        {events.map((ev) => (
+        {eventPage.pageItems.map((ev) => (
           <div key={ev.id} className="rounded-xl border bg-card p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -179,9 +181,17 @@ function EventsPage() {
             </div>
           </div>
         ))}
-        {events.length === 0 && (
+        {eventPage.total === 0 && (
           <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Nenhum evento agendado.</p>
         )}
+        <PaginationControls
+          currentPage={eventPage.currentPage}
+          totalPages={eventPage.totalPages}
+          shownFrom={eventPage.shownFrom}
+          shownTo={eventPage.shownTo}
+          total={eventPage.total}
+          onPage={eventPage.setPage}
+        />
       </div>
       {report && <EventReport eventId={report.id} title={report.title} open={!!report} onOpenChange={(v) => !v && setReport(null)} />}
 

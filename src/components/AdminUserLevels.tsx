@@ -18,6 +18,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { adminResetPassword } from "@/lib/password-reset.functions";
 import { useAuth } from "@/lib/auth-context";
 import { LEVEL_LABEL, type AccessLevel } from "@/lib/permissions";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 type ManagedLevel = string;
 
@@ -141,6 +142,11 @@ export function AdminUserLevels() {
     );
   }, [users, query]);
 
+  const userPage = usePagination(filtered);
+  const auditPage = usePagination(audit);
+
+  useEffect(() => { userPage.resetPage(); }, [query, userPage.resetPage]);
+
   const openDialog = (u: UserRow) => {
     setTarget(u);
     setNewLevel(u.level);
@@ -204,7 +210,7 @@ export function AdminUserLevels() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); userPage.resetPage(); }}
               placeholder="Buscar por nome, clube ou cidade"
               className="pl-9"
             />
@@ -216,8 +222,9 @@ export function AdminUserLevels() {
         ) : filtered.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Nenhum usuário encontrado.</p>
         ) : (
+          <>
           <ul className="divide-y">
-            {filtered.map((u) => (
+            {userPage.pageItems.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center gap-3 p-4">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={u.avatar_url ?? undefined} />
@@ -258,6 +265,15 @@ export function AdminUserLevels() {
               </li>
             ))}
           </ul>
+          <PaginationControls
+            currentPage={userPage.currentPage}
+            totalPages={userPage.totalPages}
+            shownFrom={userPage.shownFrom}
+            shownTo={userPage.shownTo}
+            total={userPage.total}
+            onPage={userPage.setPage}
+          />
+          </>
         )}
       </div>
 
@@ -269,8 +285,9 @@ export function AdminUserLevels() {
         {audit.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Nenhuma alteração registrada.</p>
         ) : (
+          <>
           <ul className="divide-y text-sm">
-            {audit.map((a) => (
+            {auditPage.pageItems.map((a) => (
               <li key={`${a.kind}-${a.id}`} className="space-y-1 p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{nameById.get(a.target_user_id) ?? a.target_user_id}</span>
@@ -300,6 +317,15 @@ export function AdminUserLevels() {
               </li>
             ))}
           </ul>
+          <PaginationControls
+            currentPage={auditPage.currentPage}
+            totalPages={auditPage.totalPages}
+            shownFrom={auditPage.shownFrom}
+            shownTo={auditPage.shownTo}
+            total={auditPage.total}
+            onPage={auditPage.setPage}
+          />
+          </>
         )}
       </div>
 

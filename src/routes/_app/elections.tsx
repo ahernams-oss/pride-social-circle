@@ -15,6 +15,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Vote, Plus, Play, Square, Monitor, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/elections")({ component: ElectionsPage });
 
@@ -52,6 +53,7 @@ function ElectionsPage() {
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const electionPage = usePagination(items);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -121,7 +123,7 @@ function ElectionsPage() {
         </CardContent></Card>
       ) : (
         <div className="grid gap-3">
-          {items.map((e) => {
+          {electionPage.pageItems.map((e) => {
             const voted = votedIds.has(e.id);
             return (
               <Card key={e.id}>
@@ -160,6 +162,14 @@ function ElectionsPage() {
           })}
         </div>
       )}
+      <PaginationControls
+        currentPage={electionPage.currentPage}
+        totalPages={electionPage.totalPages}
+        shownFrom={electionPage.shownFrom}
+        shownTo={electionPage.shownTo}
+        total={electionPage.total}
+        onPage={electionPage.setPage}
+      />
     </div>
   );
 }

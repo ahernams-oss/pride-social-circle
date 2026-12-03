@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Building2, Plus, Trash2, Pencil, X, Ban, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/clubs")({ component: ClubsPage });
 
@@ -99,6 +100,7 @@ function ClubsPage() {
   };
 
   const visibleClubs = isAdmin ? clubs : clubs.filter((c) => !c.is_suspended);
+  const clubPage = usePagination(visibleClubs);
 
   return (
     <div className="space-y-4">
@@ -154,7 +156,7 @@ function ClubsPage() {
         <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum clube cadastrado ainda.</CardContent></Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {visibleClubs.map((c) => (
+          {clubPage.pageItems.map((c) => (
             <Card key={c.id} className={c.is_suspended ? "opacity-60 border-dashed" : ""}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -189,6 +191,14 @@ function ClubsPage() {
           ))}
         </div>
       )}
+      <PaginationControls
+        currentPage={clubPage.currentPage}
+        totalPages={clubPage.totalPages}
+        shownFrom={clubPage.shownFrom}
+        shownTo={clubPage.shownTo}
+        total={clubPage.total}
+        onPage={clubPage.setPage}
+      />
     </div>
   );
 }

@@ -4,19 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Search, Trash2, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Search, Trash2, Upload } from "lucide-react";
 import { formatCpf, parseRegistryRows, type RegistryEntry } from "@/lib/registry";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 type Row = RegistryEntry & { id: string; created_at: string };
 
 const TEMPLATE = "Nome;CPF;Numero Lion;Data de Nascimento\nMaria Souza;12345678901;1234567;01/02/1970\n";
 
-const PAGE_SIZE = 20;
-
 export function AdminMemberRegistry() {
   const [rows, setRows] = useState<Row[]>([]);
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -42,23 +40,9 @@ export function AdminMemberRegistry() {
     );
   }, [rows, query]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages - 1);
-  const firstIndex = currentPage * PAGE_SIZE;
-  const pageRows = filtered.slice(firstIndex, firstIndex + PAGE_SIZE);
-  const shownFrom = filtered.length === 0 ? 0 : firstIndex + 1;
-  const shownTo = Math.min(firstIndex + PAGE_SIZE, filtered.length);
+  const pager = usePagination(filtered);
 
-  const pageNumbers = useMemo<(number | "gap")[]>(() => {
-    const items: (number | "gap")[] = [];
-    for (let i = 0; i < totalPages; i++) {
-      if (i === 0 || i === totalPages - 1 || Math.abs(i - currentPage) <= 1) items.push(i);
-      else if (items[items.length - 1] !== "gap") items.push("gap");
-    }
-    return items;
-  }, [totalPages, currentPage]);
-
-  useEffect(() => { setPage(0); }, [query]);
+  useEffect(() => { pager.resetPage(); }, [query, pager.resetPage]);
 
   const onFile = async (file: File) => {
     setImporting(true);
@@ -179,8 +163,9 @@ export function AdminMemberRegistry() {
         ) : filtered.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Nenhum associado na base oficial.</p>
         ) : (
+          <>
           <ul className="divide-y text-sm">
-            {pageRows.map((r) => (
+            {pager.pageItems.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
                 <span className="min-w-0 flex-1 truncate font-medium">{r.full_name}</span>
                 <span className="text-muted-foreground">{formatCpf(r.cpf)}</span>
@@ -194,47 +179,15 @@ export function AdminMemberRegistry() {
               </li>
             ))}
           </ul>
-        )}
-        {!loading && filtered.length > PAGE_SIZE && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
-            <p className="text-xs text-muted-foreground">
-              Mostrando {shownFrom}–{shownTo} de {filtered.length}
-            </p>
-            <div className="flex flex-wrap items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 0}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                <ChevronLeft className="mr-1 h-4 w-4" /> Anterior
-              </Button>
-              {pageNumbers.map((p, i) =>
-                p === "gap" ? (
-                  <span key={`gap-${i}`} className="px-1 text-xs text-muted-foreground">…</span>
-                ) : (
-                  <Button
-                    key={p}
-                    variant={p === currentPage ? "default" : "ghost"}
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    aria-current={p === currentPage ? "page" : undefined}
-                    onClick={() => setPage(p)}
-                  >
-                    {p + 1}
-                  </Button>
-                ),
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage >= totalPages - 1}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                Próxima <ChevronRight className="ml-1 h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <PaginationControls
+            currentPage={pager.currentPage}
+            totalPages={pager.totalPages}
+            shownFrom={pager.shownFrom}
+            shownTo={pager.shownTo}
+            total={pager.total}
+            onPage={pager.setPage}
+          />
+          </>
         )}
       </div>
     </div>

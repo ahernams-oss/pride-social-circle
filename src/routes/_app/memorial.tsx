@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/memorial")({
   component: MemorialPage,
@@ -200,6 +201,10 @@ function MemorialPage() {
       .filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(term));
   }, [query, tributes]);
 
+  const tributePage = usePagination(filtered);
+
+  useEffect(() => { tributePage.resetPage(); }, [query, tributePage.resetPage]);
+
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm());
@@ -343,7 +348,7 @@ function MemorialPage() {
         </p>
         <div className="relative sm:w-72">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nome ou clube..." className="pl-9" aria-label="Buscar no Memorial" />
+          <Input value={query} onChange={(event) => { setQuery(event.target.value); tributePage.resetPage(); }} placeholder="Buscar nome ou clube..." className="pl-9" aria-label="Buscar no Memorial" />
         </div>
       </div>
 
@@ -359,12 +364,22 @@ function MemorialPage() {
           {!query && mayCreate && <Button type="button" variant="outline" className="mt-5" onClick={openNew}><Plus className="mr-2 h-4 w-4" />Publicar homenagem</Button>}
         </div>
       ) : (
+        <>
         <div className="grid items-stretch gap-5 xl:grid-cols-2">
-          {filtered.map((tribute) => (
+          {tributePage.pageItems.map((tribute) => (
             <TributeCard key={tribute.id} tribute={tribute} canEdit={mayEdit} canDelete={mayDelete} saving={saving}
               onEdit={() => startEdit(tribute)} onDelete={() => void remove(tribute)} />
           ))}
         </div>
+        <PaginationControls
+          currentPage={tributePage.currentPage}
+          totalPages={tributePage.totalPages}
+          shownFrom={tributePage.shownFrom}
+          shownTo={tributePage.shownTo}
+          total={tributePage.total}
+          onPage={tributePage.setPage}
+        />
+        </>
       )}
 
       <Dialog open={open} onOpenChange={(next) => { if (!saving) { setOpen(next); if (!next) resetForm(); } }}>

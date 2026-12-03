@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, FileText, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/documents")({ component: DocumentsPage });
 
@@ -94,6 +95,9 @@ function DocumentsPage() {
   };
 
   const filtered = filter === "Todos" ? docs : docs.filter((d) => d.category === filter);
+  const docPage = usePagination(filtered);
+
+  useEffect(() => { docPage.resetPage(); }, [filter, docPage.resetPage]);
 
   return (
     <div className="space-y-6">
@@ -134,7 +138,7 @@ function DocumentsPage() {
         </div>
       ) : (
         <div className="grid gap-3">
-          {filtered.map((doc) => (
+          {docPage.pageItems.map((doc) => (
             <Card key={doc.id}>
               <CardContent className="flex items-start gap-4 p-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -168,6 +172,14 @@ function DocumentsPage() {
           ))}
         </div>
       )}
+      <PaginationControls
+        currentPage={docPage.currentPage}
+        totalPages={docPage.totalPages}
+        shownFrom={docPage.shownFrom}
+        shownTo={docPage.shownTo}
+        total={docPage.total}
+        onPage={docPage.setPage}
+      />
     </div>
   );
 }
