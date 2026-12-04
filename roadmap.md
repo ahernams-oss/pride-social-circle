@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Require and verify first-access acceptance of the supplied manual, recording account/time/document versions (awaiting official privacy-policy URL).
 - [x] Add and verify manifest-only home-screen installation with Lions app icons (no offline caching).
 - [x] Create a permission-controlled Memorial for publishing and viewing Lions tribute pages.
 - [x] Highlight the latest Memorial tribute at the top of the Feed.

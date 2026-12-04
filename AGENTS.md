@@ -1,4 +1,5 @@
 # Architecture rules
+- First-access manual acceptance wraps authenticated screens at the root, with immutable owner-readable receipts written only by an authenticated SQL function; activate a document only with its real privacy-policy URL/version so missing legal content never produces a false acknowledgment.
 
 - Home-screen installation uses a static manifest and icons with root head links only; do not add an app-shell service worker unless offline support is requested, to keep previews and updates cache-safe.
 

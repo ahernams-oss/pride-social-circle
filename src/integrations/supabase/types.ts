@@ -245,6 +245,74 @@ export type Database = {
         }
         Relationships: []
       }
+      connecta_legal_acceptances: {
+        Row: {
+          accepted_at: string
+          manual_version: string
+          privacy_url: string
+          privacy_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          manual_version: string
+          privacy_url: string
+          privacy_version: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          manual_version?: string
+          privacy_url?: string
+          privacy_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connecta_legal_acceptances_manual_version_fkey"
+            columns: ["manual_version"]
+            isOneToOne: false
+            referencedRelation: "connecta_legal_documents"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "connecta_legal_acceptances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connecta_legal_documents: {
+        Row: {
+          effective_date: string
+          enabled: boolean
+          manual_text: string
+          privacy_url: string | null
+          privacy_version: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          effective_date: string
+          enabled?: boolean
+          manual_text: string
+          privacy_url?: string | null
+          privacy_version?: string | null
+          version: string
+        }
+        Update: {
+          effective_date?: string
+          enabled?: boolean
+          manual_text?: string
+          privacy_url?: string | null
+          privacy_version?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -2018,6 +2086,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_connecta_manual: {
+        Args: { _agreed: boolean; _version: string }
+        Returns: string
+      }
       account_is_active: { Args: { _user_id: string }; Returns: boolean }
       admin_set_access_level: {
         Args: { _level: string; _reason?: string; _user_id: string }

@@ -12,6 +12,7 @@ import {
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "@/components/ui/sonner";
+import { LegalAcceptanceGate } from "@/components/LegalAcceptanceGate";
 
 function NotFoundComponent() {
   return (
@@ -111,7 +112,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <Outlet />
+        <LegalAcceptanceGate><Outlet /></LegalAcceptanceGate>
         <Toaster richColors position="top-right" />
       </AuthProvider>
     </QueryClientProvider>
