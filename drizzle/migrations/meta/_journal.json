@@ -218,6 +218,13 @@
       "when": 1796428235467,
       "tag": "0030_first_access_manual_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796428477342,
+      "tag": "0031_restrict_legal_document_reads",
+      "breakpoints": true
     }
   ]
 }
