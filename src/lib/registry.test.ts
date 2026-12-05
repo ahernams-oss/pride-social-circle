@@ -1,6 +1,40 @@
 import { describe, test } from "node:test";
-import { deepStrictEqual, strictEqual } from "node:assert";
-import { matchProfile, parseRegistryRows, type RegistryEntry } from "./registry";
+import { deepStrictEqual, strictEqual, throws } from "node:assert";
+import { matchProfile, parseRegistryRows, prepareRegistryImport, type RegistryEntry } from "./registry";
+
+describe("reimportação sem CPF", () => {
+  const entry: RegistryEntry = { full_name: "Maria Souza", cpf: null, lion_number: "1234567", birth_date: null };
+  test("reimportar pelo Número Lion mantém um único registro e atualiza o nome", () => {
+    const first = prepareRegistryImport([entry], [], () => "member-1");
+    const second = prepareRegistryImport([{ ...entry, full_name: "Maria Souza Silva" }], first, () => "duplicate");
+    deepStrictEqual(second, [{ ...entry, full_name: "Maria Souza Silva", id: "member-1" }]);
+  });
+  test("reimportar somente Nome preserva o cadastro existente", () => {
+    const first = prepareRegistryImport([{ ...entry, lion_number: null }], [], () => "member-1");
+    const second = prepareRegistryImport([{ ...entry, full_name: " MARIA   SOUZA ", lion_number: null }], first, () => "duplicate");
+    strictEqual(second.length, 1);
+    strictEqual(second[0]?.id, "member-1");
+  });
+  test("deduplica Número Lion e nomes sem documentos dentro da planilha", () => {
+    let id = 0;
+    const writes = prepareRegistryImport([entry, entry, { ...entry, full_name: "João", lion_number: null }, { ...entry, full_name: "João", lion_number: null }], [], () => String(++id));
+    strictEqual(writes.length, 2);
+  });
+  test("colunas ausentes não apagam CPF e nascimento existentes", () => {
+    const existing = { ...entry, id: "member-1", cpf: "12345678901", birth_date: "1970-02-01" };
+    deepStrictEqual(prepareRegistryImport([entry], [existing], () => "duplicate"), [existing]);
+  });
+  test("não funde homônimos com números Lion diferentes", () => {
+    const writes = prepareRegistryImport([{ ...entry, lion_number: "7654321" }], [{ ...entry, id: "member-1" }], () => "member-2");
+    strictEqual(writes[0]?.id, "member-2");
+  });
+  test("interrompe correspondências ambíguas em vez de duplicar ou escolher alguém", () => {
+    throws(() => prepareRegistryImport([{ ...entry, lion_number: null }], [{ ...entry, id: "member-1" }, { ...entry, id: "member-2", lion_number: "7654321" }], () => "duplicate"));
+  });
+  test("não associa Número Lion a um CPF conflitante", () => {
+    throws(() => prepareRegistryImport([{ ...entry, cpf: "11111111111" }], [{ ...entry, id: "member-1", cpf: "22222222222" }], () => "duplicate"));
+  });
+});
 
 describe("importação da base de associados", () => {
   test("aceita planilha sem a coluna CPF", () => {

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet, Search, Trash2, Upload } from "lucide-react";
-import { formatCpf, parseRegistryRows, type RegistryEntry } from "@/lib/registry";
+import { formatCpf, parseRegistryRows, prepareRegistryImport, type RegistryEntry } from "@/lib/registry";
 import { PaginationControls, usePagination } from "@/components/Pagination";
 
 type Row = RegistryEntry & { id: string; created_at: string };
@@ -52,7 +52,9 @@ export function AdminMemberRegistry() {
       const wb = XLSX.read(buf, { type: "array", cellDates: true });
       const sheetName = wb.SheetNames[0];
       if (!sheetName) throw new Error("Planilha vazia");
-      const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName]!, { defval: "" });
+      const sheet = wb.Sheets[sheetName];
+      if (!sheet) throw new Error("Planilha vazia");
+      const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
       const { valid, invalid } = parseRegistryRows(json);
 
       if (valid.length === 0) {
@@ -60,19 +62,25 @@ export function AdminMemberRegistry() {
         return;
       }
 
-      const withCpf = valid.filter((r) => r.cpf !== null);
-      const withoutCpf = valid.filter((r) => r.cpf === null);
-      if (withCpf.length) {
-        const { error } = await supabase.from("member_registry").upsert(withCpf, { onConflict: "cpf" });
+      // Fetch all existing identities, not just the displayed page or API row limit.
+      const existing: (RegistryEntry & { id: string })[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from("member_registry")
+          .select("id, full_name, cpf, lion_number, birth_date")
+          .order("id").range(offset, offset + 499);
         if (error) throw new Error(error.message);
+        existing.push(...(data ?? []));
+        if (!data || data.length < 500) break;
       }
-      if (withoutCpf.length) {
-        const { error } = await supabase.from("member_registry").insert(withoutCpf);
+      const writes = prepareRegistryImport(valid, existing, () => crypto.randomUUID());
+      for (let offset = 0; offset < writes.length; offset += 100) {
+        const { error } = await supabase.from("member_registry")
+          .upsert(writes.slice(offset, offset + 100), { onConflict: "id" });
         if (error) throw new Error(error.message);
       }
 
       toast.success(
-        `${valid.length} associado(s) importado(s)${invalid.length ? ` · ${invalid.length} linha(s) ignorada(s)` : ""}`,
+        `${writes.length} associado(s) importado(s)${invalid.length ? ` · ${invalid.length} linha(s) ignorada(s)` : ""}`,
       );
       if (invalid.length) {
         toast.warning(

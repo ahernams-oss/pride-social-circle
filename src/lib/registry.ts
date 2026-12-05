@@ -7,6 +7,50 @@ export type RegistryEntry = {
 
 export const onlyDigits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 
+type StoredRegistryEntry = RegistryEntry & { id: string };
+const normalizedName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Reconcile the whole file before writing, including repeats within the file. */
+export function prepareRegistryImport(
+  incoming: RegistryEntry[],
+  existing: StoredRegistryEntry[],
+  createId: () => string,
+) {
+  const records = new Map(existing.map((entry) => [entry.id, entry]));
+  const writes = new Map<string, StoredRegistryEntry>();
+  for (const entry of incoming) {
+    const all = [...records.values()];
+    let matches = entry.cpf ? all.filter((row) => row.cpf === entry.cpf) : [];
+    if (!matches.length && entry.lion_number) {
+      matches = all.filter((row) => row.lion_number === entry.lion_number);
+    }
+    if (!matches.length) {
+      matches = all.filter((row) =>
+        normalizedName(row.full_name) === normalizedName(entry.full_name) &&
+        (!entry.cpf && !entry.lion_number || !row.cpf && !row.lion_number) &&
+        (!entry.birth_date || !row.birth_date || entry.birth_date === row.birth_date),
+      );
+    }
+    if (matches.length > 1) {
+      throw new Error(`Mais de um cadastro corresponde a ${entry.full_name}. Revise os registros antes de importar.`);
+    }
+    const previous = matches[0];
+    if (previous?.cpf && entry.cpf && previous.cpf !== entry.cpf) {
+      throw new Error(`Número Lion associado a outro CPF: ${entry.full_name}. Revise a planilha.`);
+    }
+    const merged: StoredRegistryEntry = {
+      id: previous?.id ?? createId(),
+      full_name: entry.full_name,
+      cpf: entry.cpf ?? previous?.cpf ?? null,
+      lion_number: entry.lion_number ?? previous?.lion_number ?? null,
+      birth_date: entry.birth_date ?? previous?.birth_date ?? null,
+    };
+    records.set(merged.id, merged);
+    writes.set(merged.id, merged);
+  }
+  return [...writes.values()];
+}
+
 export function formatCpf(v?: string | null) {
   const d = onlyDigits(v).slice(0, 11);
   return d

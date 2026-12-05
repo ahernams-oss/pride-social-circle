@@ -1,4 +1,5 @@
 # Architecture rules
+- Registry imports reconcile existing and in-file identities by CPF, then Lion number, then an unambiguous normalized name with compatible birth date; preserve omitted fields and reject ambiguous matches to avoid duplicates and accidental merges.
 - First-access manual acceptance wraps authenticated screens at the root, with immutable owner-readable receipts written only by an authenticated SQL function; activate a document only with its real privacy-policy URL/version so missing legal content never produces a false acknowledgment.
 - Legal-document reads expose enabled versions publicly and previously accepted versions only to their recipient, so unpublished documents cannot be enumerated.
 
