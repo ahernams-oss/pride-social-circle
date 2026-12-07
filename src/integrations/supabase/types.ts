@@ -2091,6 +2091,17 @@ export type Database = {
         Returns: string
       }
       account_is_active: { Args: { _user_id: string }; Returns: boolean }
+      admin_online_users: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          city: string
+          club_name: string
+          full_name: string
+          last_seen_at: string
+          user_id: string
+        }[]
+      }
       admin_set_access_level: {
         Args: { _level: string; _reason?: string; _user_id: string }
         Returns: string

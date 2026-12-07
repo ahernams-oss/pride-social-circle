@@ -232,6 +232,13 @@
       "when": 1796617173967,
       "tag": "0032_award_category_grande_leao",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796673660281,
+      "tag": "0033_create_admin_online_users_monitor",
+      "breakpoints": true
     }
   ]
 }

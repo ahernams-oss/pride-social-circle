@@ -1,4 +1,4 @@
-import { useActivityHeartbeat } from "@/hooks/use-activity-heartbeat";
+import { ActivityHeartbeat } from "@/hooks/use-activity-heartbeat";
 import { createFileRoute, Link, Outlet, useNavigate, useLocation, useHydrated } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useState } from "react";
@@ -32,7 +32,6 @@ function initials(name: string) {
 function AppLayout() {
   const hydrated = useHydrated();
   const { user, profile, isAdmin, isModerator, loading, signOut } = useAuth();
-  useActivityHeartbeat(user?.id);
   const { can, visibleMenus } = useAccess();
   const nav = useNavigate();
   const loc = useLocation();
@@ -99,6 +98,7 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background">
+      <ActivityHeartbeat userId={user.id} />
       <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-1">

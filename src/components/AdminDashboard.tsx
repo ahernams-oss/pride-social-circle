@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { AdminOnlineUsers } from "@/components/AdminOnlineUsers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bar,
@@ -201,6 +202,8 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-4">
+      <AdminOnlineUsers />
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Associados cadastrados" value={stats.total} hint={`${stats.last30} nos últimos 30 dias`} icon={Users} />
         <StatCard label="Aprovados" value={stats.approved} icon={CheckCircle2} tone="success" />

@@ -10,3 +10,4 @@
 - [x] Display recipient-scoped titles and courses alongside existing education on profiles.
 - [x] Back up feed images to the hidden Google Drive folder (private bucket + server-side copy).
 - [x] Paginate administrative lists at 20 records per page (member base, users/audit, clubs, roles, documents, memorial, elections, events, IDLL, awards).
+- [x] Add an admin-only online user monitor to the dashboard, using the existing activity heartbeat.

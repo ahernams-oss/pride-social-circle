@@ -20,7 +20,19 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { AlertTriangle, BadgeCheck, ShieldCheck, X } from "lucide-react";
 
-export const Route = createFileRoute("/_app/admin")({ component: AdminPage });
+export const Route = createFileRoute("/_app/admin")({
+  component: AdminPage,
+  head: () => ({
+    meta: [
+      { title: "Painel administrativo | Lions Connecta" },
+      { name: "description", content: "Gestão de associados, indicadores e presença on-line no Lions Connecta." },
+      { property: "og:title", content: "Painel administrativo | Lions Connecta" },
+      { property: "og:description", content: "Gestão de associados, indicadores e presença on-line no Lions Connecta." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
 
 type Row = {
   id: string; full_name: string; club_name: string; city: string;
