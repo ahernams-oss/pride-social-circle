@@ -1,0 +1,2 @@
+ALTER TABLE public.member_lions_awards DROP CONSTRAINT member_lions_awards_category;
+ALTER TABLE public.member_lions_awards ADD CONSTRAINT member_lions_awards_category CHECK (category IN ('curso', 'certificado', 'titulo', 'grande_leao'));

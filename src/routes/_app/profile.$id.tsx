@@ -486,6 +486,13 @@ function ProfilePage() {
         </Suspense>
       </section>
 
+      <section className="border-t px-1 py-4" aria-label="Grande Leão">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Grande Leão</h2>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando...</p>}>
+          <LionsAwards category="grande_leao" userId={id} compact />
+        </Suspense>
+      </section>
+
       <section className="border-t px-1 py-4" aria-label="Cursos">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Cursos</h2>
         <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando cursos...</p>}>

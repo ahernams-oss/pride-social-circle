@@ -225,6 +225,13 @@
       "when": 1796428477342,
       "tag": "0031_restrict_legal_document_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796617173967,
+      "tag": "0032_award_category_grande_leao",
+      "breakpoints": true
     }
   ]
 }

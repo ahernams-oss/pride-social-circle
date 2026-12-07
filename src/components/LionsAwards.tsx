@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 import medalha from "@/assets/medalha-melvin-jones.jpg";
+import grandeLeao from "@/assets/emblema-grande-leao.jpg.asset.json";
 
-export function LionsAwards({ category, userId, compact = false }: { category: "curso" | "certificado" | "titulo"; userId?: string; compact?: boolean }) {
+export function LionsAwards({ category, userId, compact = false }: { category: "curso" | "certificado" | "titulo" | "grande_leao"; userId?: string; compact?: boolean }) {
   const { user } = useAuth();
   const recipientId = userId ?? user?.id;
   const { data } = useSuspenseQuery({
@@ -30,6 +31,7 @@ export function LionsAwards({ category, userId, compact = false }: { category: "
   return <div className="space-y-3">{data.map((item) => <article key={item.id} className={compact ? "border-b py-3 last:border-b-0" : "rounded-lg border bg-card p-4"}>
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 break-words font-semibold">{item.title}</h3><Badge variant="secondary">{new Date(`${item.awarded_on}T12:00:00`).toLocaleDateString("pt-BR")}</Badge></div>
     {category === "titulo" && <Medal name={recipientName} compact={compact} />}
+    {category === "grande_leao" && <img src={grandeLeao.url} alt={`Emblema Grandes Leões de ${recipientName}`} className={`mx-auto mt-3 block h-auto w-full ${compact ? "max-w-[180px]" : "max-w-[300px]"}`} loading="lazy" />}
     {item.institution && <p className="mt-1 text-sm text-muted-foreground">{item.institution}</p>}
     {item.description && <p className="mt-2 whitespace-pre-wrap text-sm">{item.description}</p>}
     {item.document_url && /^https?:\/\//i.test(item.document_url) && <Button asChild size="sm" variant="outline" className="mt-3"><a href={item.document_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Ver documento</a></Button>}

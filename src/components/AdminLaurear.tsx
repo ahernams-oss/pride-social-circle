@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { Award, Plus, Pencil, Save } from "lucide-react";
 import { PaginationControls, usePagination } from "@/components/Pagination";
 
-const labels = { curso: "Curso", certificado: "Certificado", titulo: "Título do Lions" };
+const labels = { curso: "Curso", certificado: "Certificado", titulo: "Título do Lions", grande_leao: "Grande Leão" };
 export function AdminLaurear() {
   const { user, isAdmin } = useAuth();
   const { can, levelKey } = useAccess();
