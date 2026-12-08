@@ -14,6 +14,8 @@ import { toast } from "sonner";
 import { LionsAwards } from "@/components/LionsAwards";
 import { BirthdayMessage } from "@/components/BirthdayMessage";
 import { isBirthdayToday } from "@/lib/birthday-message";
+import { ClubPicker, type ClubOption } from "@/components/ClubPicker";
+import { listSignupClubs } from "@/lib/signup-clubs.functions";
 
 
 export const Route = createFileRoute("/_app/profile/$id")({
@@ -74,6 +76,7 @@ function ProfilePage() {
   });
   const [districtRoles, setDistrictRoles] = useState<{ id: string; name: string }[]>([]);
   const [clubRoles, setClubRoles] = useState<{ id: string; name: string }[]>([]);
+  const [clubs, setClubs] = useState<ClubOption[]>([]);
   const [history, setHistory] = useState<Array<{ id: string; scope: string; role_name: string; start_date: string; end_date: string | null }>>([]);
   const [newHist, setNewHist] = useState<{ scope: "club" | "district"; role_name: string; start_date: string; end_date: string }>({ scope: "club", role_name: "", start_date: "", end_date: "" });
   const [educations, setEducations] = useState<Array<{ id: string; institution: string; course: string; level: string; year_start: number | null; year_end: number | null }>>([]);
@@ -99,14 +102,16 @@ function ProfilePage() {
       lions_title: (p as any).lions_title ?? "",
     });
 
-    const [{ data: dr }, { data: cr }, { data: hist }, { data: edus }] = await Promise.all([
+    const [{ data: dr }, { data: cr }, { data: hist }, { data: edus }, clubList] = await Promise.all([
       supabase.from("district_roles").select("id, name").order("name"),
       supabase.from("club_roles").select("id, name").order("name"),
       supabase.from("user_role_history").select("id, scope, role_name, start_date, end_date").eq("user_id", id).order("start_date", { ascending: false }),
       supabase.from("profile_educations" as any).select("id, institution, course, level, year_start, year_end").eq("user_id", id).order("year_start", { ascending: false }),
+      listSignupClubs().catch(() => [] as ClubOption[]),
     ]);
     setDistrictRoles(dr ?? []);
     setClubRoles(cr ?? []);
+    setClubs(clubList ?? []);
     setHistory((hist ?? []) as any);
     setEducations((edus ?? []) as any);
 
@@ -326,7 +331,16 @@ function ProfilePage() {
                 <p className="mt-1 text-xs text-muted-foreground">Escolha da lista ou digite títulos conjugados, ex.: MJF PDG.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><Label>Clube</Label><Input value={form.club_name} onChange={(e) => setForm({ ...form, club_name: e.target.value })} /></div>
+                <div>
+                  <Label>Clube</Label>
+                  <div className="mt-1">
+                    <ClubPicker
+                      clubs={clubs}
+                      value={form.club_name}
+                      onSelect={(club) => setForm((f) => ({ ...f, club_name: club.name, city: club.city || f.city }))}
+                    />
+                  </div>
+                </div>
                 <div><Label>Cidade</Label><Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
