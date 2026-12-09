@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
@@ -217,7 +217,13 @@ function MissionsPage() {
             {pending.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{people[c.user_id] ?? "Associado"}</div>
+                  <Link
+                    to="/profile/$id"
+                    params={{ id: c.user_id }}
+                    className="block max-w-full truncate font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {people[c.user_id] ?? "Associado"}
+                  </Link>
                   <div className="truncate text-xs text-muted-foreground">
                     {missionById.get(c.mission_id)?.title ?? "Missão"} · {missionById.get(c.mission_id)?.points ?? 0} pts
                   </div>
