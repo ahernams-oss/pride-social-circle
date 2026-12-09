@@ -16,23 +16,27 @@ export function prepareRegistryImport(
   existing: StoredRegistryEntry[],
   createId: () => string,
 ) {
+  // Each stored record is claimed by at most one sheet row per import, so homonyms
+  // stay separate and pre-existing duplicates never block the whole file.
   const records = new Map(existing.map((entry) => [entry.id, entry]));
+  const existingIds = new Set(existing.map((entry) => entry.id));
+  const claimed = new Set<string>();
   const writes = new Map<string, StoredRegistryEntry>();
   for (const entry of incoming) {
     const all = [...records.values()];
+    const free = (rows: StoredRegistryEntry[]) => rows.filter((row) => !existingIds.has(row.id) || !claimed.has(row.id));
     let matches = entry.cpf ? all.filter((row) => row.cpf === entry.cpf) : [];
     if (!matches.length && entry.lion_number) {
-      matches = all.filter((row) => row.lion_number === entry.lion_number);
+      const byLion = all.filter((row) => row.lion_number === entry.lion_number);
+      matches = free(byLion).length ? free(byLion) : byLion;
     }
     if (!matches.length) {
       matches = all.filter((row) =>
+        existingIds.has(row.id) && !claimed.has(row.id) &&
         normalizedName(row.full_name) === normalizedName(entry.full_name) &&
         (!entry.cpf && !entry.lion_number || !row.cpf && !row.lion_number) &&
         (!entry.birth_date || !row.birth_date || entry.birth_date === row.birth_date),
       );
-    }
-    if (matches.length > 1) {
-      throw new Error(`Mais de um cadastro corresponde a ${entry.full_name}. Revise os registros antes de importar.`);
     }
     const previous = matches[0];
     if (previous?.cpf && entry.cpf && previous.cpf !== entry.cpf) {
@@ -46,6 +50,7 @@ export function prepareRegistryImport(
       birth_date: entry.birth_date ?? previous?.birth_date ?? null,
     };
     records.set(merged.id, merged);
+    claimed.add(merged.id);
     writes.set(merged.id, merged);
   }
   return [...writes.values()];
@@ -112,7 +117,7 @@ export function parseRegistryRows(rows: Record<string, unknown>[]) {
     });
   });
 
-  // CPFs duplicados são atualizados; registros sem CPF permanecem independentes.
+  // CPFs duplicados são atualizados; registros sem CPF seguem para a reconciliação em prepareRegistryImport.
   const byCpf = new Map<string, RegistryEntry>();
   const withoutCpf: RegistryEntry[] = [];
   valid.forEach((v) => {

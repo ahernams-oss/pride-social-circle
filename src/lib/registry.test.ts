@@ -15,10 +15,16 @@ describe("reimportação sem CPF", () => {
     strictEqual(second.length, 1);
     strictEqual(second[0]?.id, "member-1");
   });
-  test("deduplica Número Lion e nomes sem documentos dentro da planilha", () => {
+  test("deduplica Número Lion, mas mantém homônimos sem documentos da planilha separados", () => {
     let id = 0;
     const writes = prepareRegistryImport([entry, entry, { ...entry, full_name: "João", lion_number: null }, { ...entry, full_name: "João", lion_number: null }], [], () => String(++id));
-    strictEqual(writes.length, 2);
+    strictEqual(writes.length, 3);
+  });
+  test("reimportar dois homônimos atualiza os dois cadastros sem criar novos", () => {
+    const jose = { ...entry, full_name: "José Silva", lion_number: null };
+    const existing = [{ ...jose, id: "a" }, { ...jose, id: "b" }];
+    const writes = prepareRegistryImport([jose, jose], existing, () => "novo");
+    deepStrictEqual(writes.map((w) => w.id), ["a", "b"]);
   });
   test("colunas ausentes não apagam CPF e nascimento existentes", () => {
     const existing = { ...entry, id: "member-1", cpf: "12345678901", birth_date: "1970-02-01" };
@@ -28,8 +34,9 @@ describe("reimportação sem CPF", () => {
     const writes = prepareRegistryImport([{ ...entry, lion_number: "7654321" }], [{ ...entry, id: "member-1" }], () => "member-2");
     strictEqual(writes[0]?.id, "member-2");
   });
-  test("interrompe correspondências ambíguas em vez de duplicar ou escolher alguém", () => {
-    throws(() => prepareRegistryImport([{ ...entry, lion_number: null }], [{ ...entry, id: "member-1" }, { ...entry, id: "member-2", lion_number: "7654321" }], () => "duplicate"));
+  test("duplicatas antigas na base não bloqueiam a importação", () => {
+    const writes = prepareRegistryImport([entry], [{ ...entry, id: "member-1" }, { ...entry, id: "member-2" }], () => "duplicate");
+    deepStrictEqual(writes.map((w) => w.id), ["member-1"]);
   });
   test("não associa Número Lion a um CPF conflitante", () => {
     throws(() => prepareRegistryImport([{ ...entry, cpf: "11111111111" }], [{ ...entry, id: "member-1", cpf: "22222222222" }], () => "duplicate"));
