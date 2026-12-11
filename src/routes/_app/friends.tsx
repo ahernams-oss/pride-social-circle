@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Users, Search } from "lucide-react";
+import { PaginationControls, usePagination } from "@/components/Pagination";
 
 export const Route = createFileRoute("/_app/friends")({ component: FriendsPage });
 
@@ -31,6 +32,7 @@ function FriendsPage() {
   const filtered = rows.filter((r) =>
     [r.full_name, r.club_name, r.city].filter(Boolean).join(" ").toLowerCase().includes(q.toLowerCase())
   );
+  const pager = usePagination(filtered);
 
   return (
     <div className="space-y-4">
@@ -40,10 +42,10 @@ function FriendsPage() {
       </div>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar associados..." className="pl-9" />
+        <Input value={q} onChange={(e) => { setQ(e.target.value); pager.resetPage(); }} placeholder="Buscar associados..." className="pl-9" />
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        {filtered.map((r) => (
+        {pager.pageItems.map((r) => (
           <Link
             key={r.id}
             to="/profile/$id"
@@ -68,6 +70,7 @@ function FriendsPage() {
           </p>
         )}
       </div>
+      <PaginationControls currentPage={pager.currentPage} totalPages={pager.totalPages} shownFrom={pager.shownFrom} shownTo={pager.shownTo} total={pager.total} onPage={pager.setPage} className="rounded-xl border bg-card" />
     </div>
   );
 }
