@@ -5,10 +5,12 @@ import { useAuth } from "@/lib/auth-context";
 import { CreatePost } from "@/components/CreatePost";
 import { FeedPolls } from "@/components/PollCard";
 import { PostCard, type FeedPost } from "@/components/PostCard";
+import { reactionsForPost } from "@/lib/post-reactions";
 import { BirthdayMessage } from "@/components/BirthdayMessage";
 import { isBirthdayToday, shouldCongratulateProfile } from "@/lib/birthday-message";
 import { ProfileCongratsMessage } from "@/components/ProfileCongratsMessage";
 import { completeness } from "@/lib/profile-completeness";
+import { toast } from "sonner";
 import { MemorialFeedCard } from "@/components/MemorialFeedCard";
 
 export const Route = createFileRoute("/_app/feed")({
@@ -58,34 +60,28 @@ function FeedPage() {
     const authorIds = Array.from(new Set(list.map((p) => p.author_id)));
     const postIds = list.map((p) => p.id);
 
-    const [{ data: profs }, { data: likes }, { data: myLikes }, { data: cmts }] = await Promise.all([
+    const [{ data: profs }, { data: reactions, error: reactionError }, { data: cmts }] = await Promise.all([
       authorIds.length
         ? supabase.from("profiles").select("id, full_name, avatar_url, club_name").in("id", authorIds)
         : Promise.resolve({ data: [] as any[] }),
       postIds.length
-        ? supabase.from("post_likes").select("post_id").in("post_id", postIds)
-        : Promise.resolve({ data: [] as any[] }),
-      postIds.length
-        ? supabase.from("post_likes").select("post_id").in("post_id", postIds).eq("user_id", user.id)
-        : Promise.resolve({ data: [] as any[] }),
+        ? supabase.rpc("post_reaction_summary", { _post_ids: postIds })
+        : Promise.resolve({ data: [], error: null }),
       postIds.length
         ? supabase.from("post_comments").select("post_id").in("post_id", postIds)
         : Promise.resolve({ data: [] as any[] }),
     ]);
 
     const pmap = new Map((profs ?? []).map((p: any) => [p.id, p]));
-    const lcount = new Map<string, number>();
-    (likes ?? []).forEach((l: any) => lcount.set(l.post_id, (lcount.get(l.post_id) ?? 0) + 1));
-    const mySet = new Set((myLikes ?? []).map((l: any) => l.post_id));
+    if (reactionError) { toast.error("Não foi possível carregar as reações. Tente novamente."); return; }
     const ccount = new Map<string, number>();
     (cmts ?? []).forEach((c: any) => ccount.set(c.post_id, (ccount.get(c.post_id) ?? 0) + 1));
 
     setPosts(list.map((p) => ({
       ...p,
       author: pmap.get(p.author_id) ?? null,
-      likes_count: lcount.get(p.id) ?? 0,
+      ...reactionsForPost(reactions ?? [], p.id),
       comments_count: ccount.get(p.id) ?? 0,
-      liked_by_me: mySet.has(p.id),
     })) as FeedPost[]);
     setLoading(false);
   }, [user]);

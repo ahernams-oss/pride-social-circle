@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import { POST_REACTIONS, nextReaction, type PostReaction } from "@/lib/post-reactions";
 
 export type FeedPost = {
   id: string;
@@ -21,6 +22,8 @@ export type FeedPost = {
   likes_count: number;
   comments_count: number;
   liked_by_me: boolean;
+  reaction_counts: Partial<Record<PostReaction, number>>;
+  my_reaction: PostReaction | null;
 };
 
 export type FeedComment = {
@@ -43,16 +46,21 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
   const [loadingComments, setLoadingComments] = useState(false);
   const [liking, setLiking] = useState(false);
 
-  const toggleLike = async () => {
+  const toggleReaction = async (reaction: PostReaction) => {
     if (!user || liking) return;
     setLiking(true);
-    if (post.liked_by_me) {
-      await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", user.id);
-    } else {
-      await supabase.from("post_likes").insert({ post_id: post.id, user_id: user.id });
+    try {
+      const next = nextReaction(post.my_reaction, reaction);
+      const { error } = next === null
+        ? await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", user.id)
+        : await supabase.from("post_likes").upsert({ post_id: post.id, user_id: user.id, reaction: next }, { onConflict: "post_id,user_id" });
+      if (error) throw error;
+      await onChange();
+    } catch {
+      toast.error("Não foi possível salvar sua reação. Tente novamente.");
+    } finally {
+      setLiking(false);
     }
-    setLiking(false);
-    onChange();
   };
 
   const loadComments = async () => {
@@ -144,7 +152,7 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
           </Button>
         )}
         {canDelete && (
-          <Button variant="ghost" size="icon" onClick={deletePost} className="text-muted-foreground hover:text-destructive">
+          <Button variant="ghost" size="icon" aria-label="Apagar publicação" onClick={deletePost} className="text-muted-foreground hover:text-destructive">
             <Trash2 className="h-4 w-4" />
           </Button>
         )}
@@ -174,11 +182,19 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
         </div>
       )}
 
-      <div className="flex items-center gap-1 border-t px-2 py-1">
-        <Button variant="ghost" onClick={toggleLike} className={post.liked_by_me ? "text-destructive" : "text-muted-foreground"}>
+      <div className="flex flex-wrap items-center gap-1 border-t px-2 py-1">
+        <Button variant="ghost" disabled={liking} aria-pressed={post.liked_by_me} onClick={() => toggleReaction("like")} className={post.liked_by_me ? "text-destructive" : "text-muted-foreground"}>
           <Heart className={`mr-2 h-4 w-4 ${post.liked_by_me ? "fill-current" : ""}`} />
           {post.likes_count > 0 ? post.likes_count : ""} Curtir
         </Button>
+        {POST_REACTIONS.filter((r) => r.key !== "like").map((reaction) => (
+          <Button key={reaction.key} variant="ghost" disabled={liking} aria-label={reaction.label} title={reaction.label}
+            aria-pressed={post.my_reaction === reaction.key} onClick={() => toggleReaction(reaction.key)}
+            className={`min-h-11 gap-1 px-2 ${post.my_reaction === reaction.key ? "bg-primary/10 text-primary ring-1 ring-primary/30" : "text-muted-foreground"}`}>
+            <span aria-hidden="true" className="text-xl">{reaction.emoji}</span>
+            {(post.reaction_counts[reaction.key] ?? 0) > 0 && <span className="text-xs tabular-nums">{post.reaction_counts[reaction.key]}</span>}
+          </Button>
+        ))}
         <Button variant="ghost" onClick={openComments} className="text-muted-foreground">
           <MessageCircle className="mr-2 h-4 w-4" />
           {post.comments_count > 0 ? post.comments_count : ""} Comentar

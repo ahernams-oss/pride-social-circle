@@ -1,0 +1,1 @@
+ALTER POLICY "change own reaction" ON public.post_likes USING ((select auth.uid()) = user_id AND (select public.is_approved((select auth.uid())))) WITH CHECK ((select auth.uid()) = user_id AND (select public.is_approved((select auth.uid()))));

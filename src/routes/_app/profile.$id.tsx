@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PostCard, type FeedPost } from "@/components/PostCard";
+import { reactionsForPost } from "@/lib/post-reactions";
 import { MapPin, Building2, MessageCircle, Pencil } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -120,23 +121,19 @@ function ProfilePage() {
       .eq("author_id", id).order("created_at", { ascending: false });
     const list = rows ?? [];
     const postIds = list.map((x) => x.id);
-    const [{ data: likes }, { data: myLikes }, { data: cmts }] = await Promise.all([
-      postIds.length ? supabase.from("post_likes").select("post_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
-      postIds.length && user ? supabase.from("post_likes").select("post_id").in("post_id", postIds).eq("user_id", user.id) : Promise.resolve({ data: [] as any[] }),
+    const [{ data: reactions, error: reactionError }, { data: cmts }] = await Promise.all([
+      postIds.length ? supabase.rpc("post_reaction_summary", { _post_ids: postIds }) : Promise.resolve({ data: [], error: null }),
       postIds.length ? supabase.from("post_comments").select("post_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
     ]);
-    const lcount = new Map<string, number>();
-    (likes ?? []).forEach((l: any) => lcount.set(l.post_id, (lcount.get(l.post_id) ?? 0) + 1));
-    const mySet = new Set((myLikes ?? []).map((l: any) => l.post_id));
+    if (reactionError) { toast.error("Não foi possível carregar as reações. Tente novamente."); return; }
     const ccount = new Map<string, number>();
     (cmts ?? []).forEach((c: any) => ccount.set(c.post_id, (ccount.get(c.post_id) ?? 0) + 1));
 
     setPosts(list.map((x) => ({
       ...x,
       author: p ? { full_name: p.full_name, avatar_url: p.avatar_url, club_name: p.club_name } : null,
-      likes_count: lcount.get(x.id) ?? 0,
+      ...reactionsForPost(reactions ?? [], x.id),
       comments_count: ccount.get(x.id) ?? 0,
-      liked_by_me: mySet.has(x.id),
     })) as FeedPost[]);
   }, [id, user]);
 

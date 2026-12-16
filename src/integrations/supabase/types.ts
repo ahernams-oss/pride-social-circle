@@ -1465,17 +1465,20 @@ export type Database = {
         Row: {
           created_at: string
           post_id: string
+          reaction: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
+          reaction?: string
           user_id: string
         }
         Update: {
           created_at?: string
           post_id?: string
+          reaction?: string
           user_id?: string
         }
         Relationships: [
@@ -2182,6 +2185,15 @@ export type Database = {
           option_id: string
           voters: number
           votes: number
+        }[]
+      }
+      post_reaction_summary: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          mine: boolean
+          post_id: string
+          reaction: string
+          total: number
         }[]
       }
       registry_verification: {

@@ -1,4 +1,5 @@
 # Architecture rules
+- Post reactions reuse post_likes with one reaction per member/post; Feed and profiles share reaction summaries under existing RLS, preserving legacy likes and avoiding row-count caps.
 - Registry imports reconcile by CPF, then Lion number, then normalized name with compatible birth date against stored records only; each stored record is claimed by at most one sheet row, so homonyms stay separate and legacy duplicates never block an import.
 - First-access manual acceptance wraps authenticated screens at the root, with immutable owner-readable receipts written only by an authenticated SQL function; activate a document only with its real privacy-policy URL/version so missing legal content never produces a false acknowledgment.
 - Legal-document reads expose enabled versions publicly and previously accepted versions only to their recipient, so unpublished documents cannot be enumerated.

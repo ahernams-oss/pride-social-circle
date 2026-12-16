@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add and verify six emoji reactions alongside Curtir on Feed and profile publications.
 - [x] Verify repeat member imports without CPF update existing records instead of duplicating them.
 - [ ] Require and verify first-access acceptance of the supplied manual, recording account/time/document versions (awaiting official privacy-policy URL).
 - [x] Add and verify manifest-only home-screen installation with Lions app icons (no offline caching).
