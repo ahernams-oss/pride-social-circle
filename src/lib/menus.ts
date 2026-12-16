@@ -59,6 +59,15 @@ export const MENUS: MenuDef[] = [
   { key: "laurear", label: "Laurear companheiros", path: "/admin/laurear", icon: "Award", sidebar: false, minLevel: "admin" },
 ];
 
+/** Permissões que não são menus: aparecem na matriz como uma única caixa (coluna `approve`). */
+export const EXTRA_PERMISSIONS = [
+  {
+    key: "comment-moderation",
+    label: "Ocultar comentários ofensivos",
+    description: "Permite ocultar e reexibir comentários nas publicações.",
+  },
+] as const;
+
 export const MENU_BY_KEY = new Map(MENUS.map((m) => [m.key, m]));
 
 /** Descobre a qual menu uma rota pertence. */

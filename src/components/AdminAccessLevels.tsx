@@ -12,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
-import { ACTIONS, ACTION_COLUMN, ACTION_LABEL, MENUS, type AccessAction } from "@/lib/menus";
+import { ACTIONS, ACTION_COLUMN, ACTION_LABEL, EXTRA_PERMISSIONS, MENUS, type AccessAction } from "@/lib/menus";
 import { useAccessMatrix, type PermRow } from "@/lib/access-control";
 
 const BASE_OPTIONS = [
@@ -75,7 +75,15 @@ export function AdminAccessLevels() {
       can_edit: value(m.key, "edit"),
       can_delete: value(m.key, "delete"),
       can_approve: value(m.key, "approve"),
-    }));
+    })).concat(EXTRA_PERMISSIONS.map((p) => ({
+      level_key: levelKey,
+      menu_key: p.key,
+      can_view: false,
+      can_create: false,
+      can_edit: false,
+      can_delete: false,
+      can_approve: value(p.key, "approve"),
+    })));
     const { error } = await supabase
       .from("access_level_permissions")
       .upsert(payload, { onConflict: "level_key,menu_key" });
@@ -247,6 +255,23 @@ export function AdminAccessLevels() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="mt-4 border-t pt-4">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Moderação</div>
+            {EXTRA_PERMISSIONS.map((p) => (
+              <label key={p.key} className="mt-2 flex cursor-pointer items-start gap-3 py-1">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 cursor-pointer accent-primary"
+                  checked={value(p.key, "approve")}
+                  onChange={() => toggle(p.key, "approve")}
+                />
+                <span>
+                  <span className="block text-sm font-medium">{p.label}</span>
+                  <span className="block text-xs text-muted-foreground">{p.description}</span>
+                </span>
+              </label>
+            ))}
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Administradores sempre têm acesso total, independentemente da matriz.

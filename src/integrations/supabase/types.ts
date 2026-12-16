@@ -1433,6 +1433,8 @@ export type Database = {
           author_id: string
           content: string
           created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
           id: string
           post_id: string
         }
@@ -1441,6 +1443,8 @@ export type Database = {
           author_id: string
           content: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           post_id: string
         }
@@ -1448,6 +1452,8 @@ export type Database = {
           author_id?: string
           content?: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           post_id?: string
         }
@@ -2205,6 +2211,10 @@ export type Database = {
           matched: boolean
           name_ok: boolean
         }[]
+      }
+      set_comment_hidden: {
+        Args: { _comment_id: string; _hidden: boolean }
+        Returns: boolean
       }
       signup_club_directory: {
         Args: Record<PropertyKey, never>

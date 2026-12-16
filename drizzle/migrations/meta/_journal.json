@@ -253,6 +253,13 @@
       "when": 1797380180825,
       "tag": "0035_optimize_post_reaction_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797385096700,
+      "tag": "0036_comment_moderation_hide",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { formatDistanceToNow } from "date-fns";
@@ -12,6 +12,8 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { POST_REACTIONS, nextReaction, type PostReaction } from "@/lib/post-reactions";
 import { PhotoLightbox } from "@/components/PhotoLightbox";
+import { useAccess } from "@/lib/access-control";
+import { COMMENT_MODERATION_KEY, commentView } from "@/lib/comment-moderation";
 
 export type FeedPost = {
   id: string;
@@ -32,6 +34,7 @@ export type FeedComment = {
   author_id: string;
   content: string;
   created_at: string;
+  hidden_at: string | null;
   author: { full_name: string; avatar_url: string | null } | null;
 };
 
@@ -41,6 +44,8 @@ function initials(n?: string | null) {
 
 export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => void }) {
   const { user, isAdmin } = useAuth();
+  const { can } = useAccess();
+  const canModerate = can(COMMENT_MODERATION_KEY, "approve");
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -74,7 +79,7 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
     setLoadingComments(true);
     const { data } = await supabase
       .from("post_comments")
-      .select("id, author_id, content, created_at")
+      .select("id, author_id, content, created_at, hidden_at")
       .eq("post_id", post.id)
       .order("created_at", { ascending: true });
     const ids = Array.from(new Set((data ?? []).map((c) => c.author_id)));
@@ -99,6 +104,14 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
     });
     if (error) return toast.error(error.message);
     setNewComment("");
+    await loadComments();
+    onChange();
+  };
+
+  const setCommentHidden = async (commentId: string, hidden: boolean) => {
+    const { error } = await supabase.rpc("set_comment_hidden", { _comment_id: commentId, _hidden: hidden });
+    if (error) return toast.error(hidden ? "Não foi possível ocultar o comentário." : "Não foi possível reexibir o comentário.");
+    toast.success(hidden ? "Comentário ocultado." : "Comentário reexibido.");
     await loadComments();
     onChange();
   };
@@ -230,18 +243,43 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
           ) : comments.length === 0 ? (
             <p className="text-sm text-muted-foreground">Seja o primeiro a comentar.</p>
           ) : (
-            comments.map((c) => (
-              <div key={c.id} className="flex gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={c.author?.avatar_url ?? undefined} />
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials(c.author?.full_name)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 rounded-xl bg-card px-3 py-2">
-                  <div className="text-xs font-semibold">{c.author?.full_name ?? "Associado"}</div>
-                  <div className="text-sm">{c.content}</div>
+            comments.map((c) => {
+              const view = commentView(c, user?.id, canModerate);
+              if (view === "removed") return null;
+              const hidden = view !== "visible";
+              return (
+                <div key={c.id} className="flex gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={c.author?.avatar_url ?? undefined} />
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials(c.author?.full_name)}</AvatarFallback>
+                  </Avatar>
+                  <div className={`min-w-0 flex-1 rounded-xl px-3 py-2 ${hidden ? "border border-dashed bg-muted" : "bg-card"}`}>
+                    <div className="text-xs font-semibold">{c.author?.full_name ?? "Associado"}</div>
+                    {hidden && (
+                      <div className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                        <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                        {view === "hidden-for-author"
+                          ? "Seu comentário foi ocultado pela moderação e não aparece para os outros associados."
+                          : "Ocultado pela moderação — os outros associados não veem este comentário."}
+                      </div>
+                    )}
+                    <div className={`text-sm break-words ${hidden ? "mt-1 text-muted-foreground" : ""}`}>{c.content}</div>
+                  </div>
+                  {canModerate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCommentHidden(c.id, !hidden)}
+                      className="min-h-11 shrink-0 text-muted-foreground"
+                    >
+                      {hidden ? <Eye className="mr-1 h-4 w-4" /> : <EyeOff className="mr-1 h-4 w-4" />}
+                      {hidden ? "Reexibir" : "Ocultar"}
+                    </Button>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
           <form onSubmit={submitComment} className="flex gap-2">
             <Textarea

@@ -15,3 +15,4 @@
 - Event forms store questions as JSON on the form row; responses are one per member and readable only by the respondent, admins or the event creator.
 - IDLL certificates render on the official art with participant/signer data from idll_* tables; signers may only update their own drawn signature (trigger locks other fields), so signatures cannot be forged by other users.
 - Delegate credential emails are sent server-side (admin-checked server function) via the managed email helper to the member's login email; the browser never chooses template or content.
+- Comment moderation hides instead of deleting: only a SQL function gated by the `comment-moderation` matrix permission sets the hidden marker, and the comment SELECT policy limits hidden rows to their author and moderators, so offensive text cannot be read through the API. Non-menu permissions live in EXTRA_PERMISSIONS and use the `approve` column.
