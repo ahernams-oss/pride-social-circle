@@ -11,6 +11,7 @@ import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { POST_REACTIONS, nextReaction, type PostReaction } from "@/lib/post-reactions";
+import { PhotoLightbox } from "@/components/PhotoLightbox";
 
 export type FeedPost = {
   id: string;
@@ -45,6 +46,12 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
   const [newComment, setNewComment] = useState("");
   const [loadingComments, setLoadingComments] = useState(false);
   const [liking, setLiking] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const photoSrc = post.image_url
+    ? post.image_url.startsWith("http")
+      ? post.image_url
+      : `/api/feed-image?path=${encodeURIComponent(post.image_url)}`
+    : null;
 
   const toggleReaction = async (reaction: PostReaction) => {
     if (!user || liking) return;
@@ -172,14 +179,29 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
           <p className="whitespace-pre-wrap text-card-foreground">{post.content}</p>
         )}
       </div>
-      {post.image_url && (
+      {photoSrc && (
         <div className="border-y bg-muted">
-          <img
-            src={post.image_url.startsWith("http") ? post.image_url : `/api/feed-image?path=${encodeURIComponent(post.image_url)}`}
-            alt=""
-            className="max-h-[520px] w-full object-cover"
-          />
+          <button
+            type="button"
+            onClick={() => setPhotoOpen(true)}
+            aria-label="Abrir a foto em tamanho inteiro"
+            className="block w-full cursor-zoom-in"
+          >
+            <img
+              src={photoSrc}
+              alt=""
+              className="max-h-[520px] w-full object-cover"
+            />
+          </button>
         </div>
+      )}
+      {photoSrc && (
+        <PhotoLightbox
+          open={photoOpen}
+          onOpenChange={setPhotoOpen}
+          src={photoSrc}
+          alt={`Foto da publicação de ${post.author?.full_name ?? "Associado"}`}
+        />
       )}
 
       <div className="flex flex-wrap items-center gap-1 border-t px-2 py-1">
