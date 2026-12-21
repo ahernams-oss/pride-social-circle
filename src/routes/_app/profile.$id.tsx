@@ -20,6 +20,8 @@ import { BirthdayMessage } from "@/components/BirthdayMessage";
 import { isBirthdayToday } from "@/lib/birthday-message";
 import { ClubPicker, type ClubOption } from "@/components/ClubPicker";
 import { listSignupClubs } from "@/lib/signup-clubs.functions";
+import { PhotoLightbox } from "@/components/PhotoLightbox";
+import { ProfileWall } from "@/components/ProfileWall";
 
 
 export const Route = createFileRoute("/_app/profile/$id")({
@@ -75,6 +77,7 @@ function ProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [editing, setEditing] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [form, setForm] = useState({
@@ -292,10 +295,12 @@ function ProfilePage() {
         <div className="h-32 bg-lions-gradient" />
         <div className="px-6 pb-6">
           <div className="-mt-12 flex items-end justify-between gap-4">
-            <Avatar className="h-24 w-24 ring-4 ring-card">
-              <AvatarImage src={profile.avatar_url ?? undefined} />
-              <AvatarFallback className="bg-primary text-2xl text-primary-foreground">{initials(profile.full_name)}</AvatarFallback>
-            </Avatar>
+            <button type="button" disabled={!profile.avatar_url} aria-label="Ampliar foto de perfil" onClick={() => setAvatarOpen(true)} className="shrink-0 rounded-full enabled:cursor-zoom-in focus-visible:outline-2 focus-visible:outline-ring">
+              <Avatar className="h-24 w-24 ring-4 ring-card">
+                <AvatarImage src={profile.avatar_url ?? undefined} alt={`Foto de perfil de ${profile.full_name}`} />
+                <AvatarFallback className="bg-primary text-2xl text-primary-foreground">{initials(profile.full_name)}</AvatarFallback>
+              </Avatar>
+            </button>
             <div className="flex gap-2 pb-2">
               {isMe ? (
                 <Button variant="outline" onClick={() => setEditing((v) => !v)}>
@@ -454,6 +459,9 @@ function ProfilePage() {
           )}
         </div>
       </div>
+
+      {profile.avatar_url && <PhotoLightbox open={avatarOpen} onOpenChange={setAvatarOpen} src={profile.avatar_url} alt={`Foto de perfil de ${profile.full_name}`} />}
+      <ProfileWall key={id} userId={id} name={profile.full_name} isOwner={isMe} />
 
       {isMe && (
         <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 shadow-sm dark:border-yellow-700 dark:bg-yellow-950/30">

@@ -1,4 +1,5 @@
 # Architecture rules
+- Profile wall photos use a private storage bucket with exactly three fixed object paths per owner; storage policies enforce slots and ownership so concurrent uploads cannot exceed the limit.
 - Account deletion (inactive or rejected accounts only) uses an authenticated admin-only server function and the Auth admin API; a profile DELETE trigger rechecks eligibility during cascading deletion, so concurrent reactivation or approval cannot bypass the guard.
 - Admin indices and reports derive member counts from the shared member-summary helpers over all profiles, so rejected and inactive accounts are never dropped from one view only.
 - Post reactions reuse post_likes with one reaction per member/post; Feed and profiles share reaction summaries under existing RLS, preserving legacy likes and avoiding row-count caps.

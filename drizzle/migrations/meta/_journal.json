@@ -281,6 +281,13 @@
       "when": 1797883032283,
       "tag": "0039_allow_rejected_user_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797883776238,
+      "tag": "0040_profile_wall_storage_policies",
+      "breakpoints": true
     }
   ]
 }
