@@ -13,9 +13,12 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useAccessMatrix } from "@/lib/access-control";
-import { History, KeyRound, Power, PowerOff, Search, UserCog } from "lucide-react";
+import { History, KeyRound, Power, PowerOff, Search, Trash2, UserCog } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { adminResetPassword } from "@/lib/password-reset.functions";
+import { adminDeleteInactiveUser } from "@/lib/admin-users.functions";
+import { userDeletionError } from "@/lib/user-deletion";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { LEVEL_LABEL, type AccessLevel } from "@/lib/permissions";
 import { PaginationControls, usePagination } from "@/components/Pagination";
@@ -76,6 +79,19 @@ export function AdminUserLevels() {
   }, []);
   const [toggling, setToggling] = useState<UserRow | null>(null);
   const [toggleReason, setToggleReason] = useState("");
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const deleteFn = useServerFn(adminDeleteInactiveUser);
+  const queryClient = useQueryClient();
+  const deleteMutation = useMutation({
+    mutationFn: deleteFn,
+    onSuccess: async () => {
+      toast.success("Usuário excluído definitivamente");
+      setDeleting(null);
+      await queryClient.invalidateQueries();
+      await load();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir o usuário"),
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -261,6 +277,12 @@ export function AdminUserLevels() {
                   {u.is_active ? <PowerOff className="mr-1 h-4 w-4" /> : <Power className="mr-1 h-4 w-4" />}
                   {u.is_active ? "Desativar" : "Ativar"}
                 </Button>
+                {user && userDeletionError({ viewerIsAdmin: isAdmin, viewerId: user.id,
+                  targetId: u.id, targetIsActive: u.is_active, targetIsSuperAdmin: superIds.has(u.id) }) === null && (
+                  <Button size="sm" variant="destructive" onClick={() => setDeleting(u)}>
+                    <Trash2 className="mr-1 h-4 w-4" /> Excluir
+                  </Button>
+                )}
                 </>)}
               </li>
             ))}
@@ -328,6 +350,26 @@ export function AdminUserLevels() {
           </>
         )}
       </div>
+
+      <Dialog open={!!deleting} onOpenChange={(o) => !o && !deleteMutation.isPending && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir usuário desativado</DialogTitle>
+            <DialogDescription>
+              Excluir definitivamente {deleting?.full_name}? A conta, o perfil e os dados vinculados
+              removidos junto com a conta, como publicações, comentários e reações, não poderão ser recuperados.
+              Registros protegidos podem impedir a exclusão.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleteMutation.isPending} onClick={() => setDeleting(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={deleteMutation.isPending}
+              onClick={() => deleting && deleteMutation.mutate({ data: { userId: deleting.id } })}>
+              {deleteMutation.isPending ? "Excluindo…" : "Excluir definitivamente"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         <DialogContent>

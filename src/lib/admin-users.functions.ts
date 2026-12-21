@@ -1,6 +1,33 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { userDeletionError } from "./user-deletion";
+
+export const adminDeleteInactiveUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ userId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId, _role: "admin",
+    });
+    if (roleError || !isAdmin) throw new Error("Apenas administradores podem excluir usuários.");
+    const { data: caller, error: callerError } = await context.supabase.from("profiles")
+      .select("is_active").eq("id", context.userId).single();
+    if (callerError || !caller.is_active) throw new Error("Sua conta precisa estar ativa para excluir usuários.");
+    const { data: target, error: targetError } = await context.supabase.from("profiles")
+      .select("is_active").eq("id", data.userId).single();
+    if (targetError || !target) throw new Error("Usuário não encontrado.");
+    const { data: isSuper, error: superError } = await context.supabase.rpc("is_super_admin", { _user_id: data.userId });
+    if (superError) throw new Error("Não foi possível verificar a proteção deste usuário.");
+    const denied = userDeletionError({ viewerIsAdmin: !!isAdmin, viewerId: context.userId,
+      targetId: data.userId, targetIsActive: target.is_active, targetIsSuperAdmin: !!isSuper });
+    if (denied) throw new Error(denied);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The profile trigger rechecks inactive status atomically during the cascade.
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error("Não foi possível excluir. O usuário pode ter sido reativado ou possuir registros vinculados que precisam ser preservados.");
+    return { ok: true };
+  });
 
 const schema = z.object({
   email: z.string().email(),
