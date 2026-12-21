@@ -13,6 +13,7 @@ import { Award, Plus, Trash2, Pencil, X, UserPlus, UserX, CalendarRange } from "
 import { toast } from "sonner";
 import { ANO_LEONISTICO_KEY, anoLeonistico } from "@/lib/birthday-message";
 import { PaginationControls, usePagination } from "@/components/Pagination";
+import { canListDistrictMember } from "@/lib/member-search";
 
 export const Route = createFileRoute("/_app/district-roles")({
   component: DistrictRolesPage,
@@ -38,6 +39,8 @@ type ProfileLite = {
   full_name: string | null;
   avatar_url: string | null;
   club_name: string | null;
+  status: string;
+  is_active: boolean;
 };
 
 function DistrictRolesPage() {
@@ -58,12 +61,13 @@ function DistrictRolesPage() {
     setLoading(true);
     const [{ data: r, error: er }, { data: p }, { data: s }] = await Promise.all([
       supabase.from("district_roles").select("*").order("name"),
-      supabase.from("profiles").select("id,full_name,avatar_url,club_name").order("full_name"),
+      supabase.from("profiles").select("id,full_name,avatar_url,club_name,status,is_active")
+        .neq("status", "rejected").eq("is_active", true).order("full_name"),
       supabase.from("district_settings").select("key,value").eq("key", ANO_LEONISTICO_KEY).maybeSingle(),
     ]);
     if (er) toast.error(er.message);
     setRoles((r as DistrictRole[]) ?? []);
-    setProfiles((p as ProfileLite[]) ?? []);
+    setProfiles(((p as ProfileLite[]) ?? []).filter(canListDistrictMember));
     setAnoLeonisticoValue(s?.value?.trim() || anoLeonistico());
     setLoading(false);
   };

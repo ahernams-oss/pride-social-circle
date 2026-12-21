@@ -6,3 +6,7 @@ export function matchesMemberSearch(name: string | null, club: string | null, qu
   const text = normalizeMemberSearch(`${name ?? ""} ${club ?? ""}`);
   return normalizeMemberSearch(query).split(/\s+/).every((term) => text.includes(term));
 }
+
+export function canListDistrictMember(member: { status: string; is_active: boolean }): boolean {
+  return member.status !== "rejected" && member.is_active;
+}
