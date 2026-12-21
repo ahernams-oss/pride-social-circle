@@ -1,0 +1,3 @@
+CREATE FUNCTION public.profile_full_details(_user_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT to_jsonb(p) FROM public.profiles p WHERE p.id = _user_id AND auth.uid() IS NOT NULL AND public.account_is_active(auth.uid()) AND (auth.uid() = p.id OR (public.is_moderator(auth.uid()) AND NOT public.is_super_admin(p.id))); $$;
+REVOKE ALL ON FUNCTION public.profile_full_details(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.profile_full_details(uuid) TO authenticated, service_role;

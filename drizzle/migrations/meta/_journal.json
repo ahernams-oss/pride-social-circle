@@ -288,6 +288,13 @@
       "when": 1797883776238,
       "tag": "0040_profile_wall_storage_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797885484596,
+      "tag": "0041_profile_full_details_staff",
+      "breakpoints": true
     }
   ]
 }

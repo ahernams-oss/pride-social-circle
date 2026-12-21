@@ -22,6 +22,7 @@ import { ClubPicker, type ClubOption } from "@/components/ClubPicker";
 import { listSignupClubs } from "@/lib/signup-clubs.functions";
 import { PhotoLightbox } from "@/components/PhotoLightbox";
 import { ProfileWall } from "@/components/ProfileWall";
+import { canShowProfileDetails, PROFILE_DETAIL_FIELDS, profileDetailValue } from "@/lib/profile-details";
 
 
 export const Route = createFileRoute("/_app/profile/$id")({
@@ -75,6 +76,7 @@ function ProfilePage() {
   const [suspending, setSuspending] = useState(false);
   const nav = useNavigate();
   const [profile, setProfile] = useState<any>(null);
+  const [fullDetails, setFullDetails] = useState<Record<string, unknown> | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [editing, setEditing] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -95,12 +97,19 @@ function ProfilePage() {
   const isMe = user?.id === id;
 
   const load = useCallback(async () => {
-    const { data: p } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
+    const [publicProfile, detailsResult] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+      supabase.rpc("profile_full_details", { _user_id: id }),
+    ]);
+    const details = canShowProfileDetails(detailsResult.data) ? detailsResult.data : null;
+    setFullDetails(details);
+    if (detailsResult.error) toast.error("Não foi possível consultar os dados completos do perfil.");
+    const p = publicProfile.data ?? (details as typeof publicProfile.data);
     setProfile(p);
     if (p) setForm({
       full_name: p.full_name, bio: p.bio, club_name: p.club_name, city: p.city,
       role_in_club: p.role_in_club, role_in_district: p.role_in_district ?? "",
-      avatar_url: p.avatar_url ?? "",
+      avatar_url: (p as any).avatar_url ?? "",
       birth_date: (p as any).birth_date ?? "",
       cep: (p as any).cep ?? "",
       logradouro: (p as any).logradouro ?? "",
@@ -462,6 +471,21 @@ function ProfilePage() {
 
       {profile.avatar_url && <PhotoLightbox open={avatarOpen} onOpenChange={setAvatarOpen} src={profile.avatar_url} alt={`Foto de perfil de ${profile.full_name}`} />}
       <ProfileWall key={id} userId={id} name={profile.full_name} isOwner={isMe} />
+
+      {canShowProfileDetails(fullDetails) && (
+        <section aria-label="Dados completos do perfil" className="rounded-xl border bg-card p-4 shadow-sm">
+          <h2 className="text-base font-semibold">Dados completos do perfil</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Consulta dos dados cadastrais. A edição permanece disponível apenas para o próprio usuário.</p>
+          <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {PROFILE_DETAIL_FIELDS.map(([key, label]) => (
+              <div key={key} className="min-w-0">
+                <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{profileDetailValue(key, fullDetails[key])}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {isMe && (
         <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 shadow-sm dark:border-yellow-700 dark:bg-yellow-950/30">

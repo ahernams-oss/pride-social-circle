@@ -2208,6 +2208,7 @@ export type Database = {
           total: number
         }[]
       }
+      profile_full_details: { Args: { _user_id: string }; Returns: Json }
       registry_verification: {
         Args: { _user_id: string }
         Returns: {
