@@ -8,10 +8,26 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Target, Plus, Trash2, Check, Clock, X, ShieldCheck, Pencil } from "lucide-react";
+import { Target, Plus, Trash2, Check, Clock, X, ShieldCheck, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
+import { PaginationControls } from "@/components/Pagination";
+import { missionListPage } from "@/lib/mission-list";
 
-export const Route = createFileRoute("/_app/missions")({ component: MissionsPage });
+export const Route = createFileRoute("/_app/missions")({
+  component: MissionsPage,
+  validateSearch: (search: Record<string, unknown>): { q?: string; page?: number } => ({
+    ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
+    ...(typeof search["page"] === "number" && Number.isFinite(search["page"]) ? { page: search["page"] } : {}),
+  }),
+  head: () => ({ meta: [
+    { title: "LionsPass | Lions Connecta" },
+    { name: "description", content: "Busque missões no LionsPass e acompanhe suas confirmações e pontos." },
+    { property: "og:title", content: "LionsPass | Lions Connecta" },
+    { property: "og:description", content: "Busque missões no LionsPass e acompanhe suas confirmações e pontos." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+});
 
 type Mission = {
   id: string;
@@ -32,6 +48,8 @@ type Completion = {
 type Profile = { id: string; full_name: string };
 
 function MissionsPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { user, isAdmin } = useAuth();
   const { can } = useAccess();
   const canApprove = isAdmin || can("missions", "approve");
@@ -49,6 +67,7 @@ function MissionsPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editPoints, setEditPoints] = useState(1);
+  const pager = useMemo(() => missionListPage(missions, search.q ?? "", search.page ?? 1), [missions, search.q, search.page]);
 
   const load = async () => {
     const { data: m } = await supabase.from("missions").select("*").order("created_at", { ascending: false });
@@ -243,8 +262,17 @@ function MissionsPage() {
         </Card>
       )}
 
-      <div className="space-y-2">
-        {missions.map((m) => {
+      <div className="relative">
+        <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input aria-label="Buscar missões" placeholder="Buscar por título ou descrição..." className="pl-9"
+          value={search.q ?? ""} onChange={(e) => {
+            const q = e.target.value;
+            void navigate({ search: { ...(q ? { q } : {}) }, replace: true, resetScroll: false });
+          }} />
+      </div>
+
+      <div className="space-y-2" aria-label="Lista de missões" role="region">
+        {pager.pageItems.map((m) => {
           const c = byMission.get(m.id);
           const done = c?.status === "approved";
           const waiting = c?.status === "pending";
@@ -293,7 +321,13 @@ function MissionsPage() {
         {missions.length === 0 && (
           <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Nenhuma missão ainda.</p>
         )}
+        {missions.length > 0 && pager.total === 0 && (
+          <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">Nenhuma missão encontrada. Tente outro título ou descrição.</p>
+        )}
       </div>
+      <PaginationControls {...pager} onPage={(page) => {
+        void navigate({ search: (prev) => ({ ...prev, page: page + 1 }), resetScroll: false });
+      }} />
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setEditing(null)}>
