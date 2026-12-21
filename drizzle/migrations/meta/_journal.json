@@ -274,6 +274,13 @@
       "when": 1797882714032,
       "tag": "0038_protect_inactive_user_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797883032283,
+      "tag": "0039_allow_rejected_user_deletion",
+      "breakpoints": true
     }
   ]
 }

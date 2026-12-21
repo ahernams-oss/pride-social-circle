@@ -18,7 +18,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { AlertTriangle, BadgeCheck, ShieldCheck, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ShieldCheck, Trash2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { adminDeleteInactiveUser } from "@/lib/admin-users.functions";
+import { userDeletionError } from "@/lib/user-deletion";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_app/admin")({
   component: AdminPage,
@@ -37,7 +42,7 @@ export const Route = createFileRoute("/_app/admin")({
 type Row = {
   id: string; full_name: string; club_name: string; city: string;
   status: "pending" | "approved" | "rejected"; avatar_url: string | null; created_at: string;
-  cpf: string | null; lion_number: string | null; birth_date: string | null;
+  cpf: string | null; lion_number: string | null; birth_date: string | null; is_active: boolean;
 };
 
 function initials(n?: string | null) {
@@ -87,7 +92,7 @@ function AdminPanel() {
   const load = useCallback(async () => {
     const [{ data }, { data: reg }] = await Promise.all([
       supabase.from("profiles")
-        .select("id, full_name, club_name, city, status, avatar_url, created_at, cpf, lion_number, birth_date")
+        .select("id, full_name, club_name, city, status, avatar_url, created_at, cpf, lion_number, birth_date, is_active")
         .eq("status", tab).order("created_at", { ascending: false }),
       supabase.from("member_registry").select("full_name, cpf, lion_number, birth_date"),
     ]);
@@ -96,6 +101,18 @@ function AdminPanel() {
   }, [tab]);
 
   useEffect(() => { load(); }, [load]);
+
+  const [deleting, setDeleting] = useState<Row | null>(null);
+  const deleteFn = useServerFn(adminDeleteInactiveUser);
+  const deleteMutation = useMutation({
+    mutationFn: deleteFn,
+    onSuccess: async () => {
+      toast.success("Cadastro excluído definitivamente");
+      setDeleting(null);
+      await load();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir o cadastro"),
+  });
 
   const registryMap = useMemo(() => {
     const m = new Map<string, RegistryEntry>();
@@ -324,6 +341,12 @@ function AdminPanel() {
                   <X className="mr-1 h-4 w-4" /> Rejeitar
                 </Button>
               )}
+              {r.status === "rejected" && user && userDeletionError({ viewerIsAdmin: isAdmin, viewerId: user.id,
+                targetId: r.id, targetIsActive: r.is_active, targetIsRejected: true, targetIsSuperAdmin: false }) === null && (
+                <Button size="sm" variant="destructive" onClick={() => setDeleting(r)}>
+                  <Trash2 className="mr-1 h-4 w-4" /> Excluir
+                </Button>
+              )}
             </div>
           </div>
           );
@@ -335,6 +358,25 @@ function AdminPanel() {
       </p>
       </>
       )}
+
+      <Dialog open={!!deleting} onOpenChange={(o) => !o && !deleteMutation.isPending && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir cadastro rejeitado</DialogTitle>
+            <DialogDescription>
+              Excluir definitivamente {deleting?.full_name}? A conta, o perfil e os dados vinculados a ela
+              não poderão ser recuperados.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleteMutation.isPending} onClick={() => setDeleting(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={deleteMutation.isPending}
+              onClick={() => deleting && deleteMutation.mutate({ data: { userId: deleting.id } })}>
+              {deleteMutation.isPending ? "Excluindo…" : "Excluir definitivamente"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

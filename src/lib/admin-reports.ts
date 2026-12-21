@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
+import { clubBreakdown, memberSummary, monthlySignups, pct } from "./member-summary";
 
 export type AdminReportSection = "dashboard" | "cadastros" | "niveis" | "permissoes" | "base" | "laurear";
 export type ReportSheet = { name: string; columns: string[]; rows: (string | number)[][] };
@@ -9,54 +10,96 @@ const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleString("pt-BR") 
 const fmtDay = (d?: string | null) => (d ? new Date(d + (d.length === 10 ? "T12:00:00" : "")).toLocaleDateString("pt-BR") : "");
 const STATUS: Record<string, string> = { pending: "Pendente", approved: "Aprovado", rejected: "Rejeitado" };
 
+const SITUACAO = (p: { is_active: boolean }) => (p.is_active ? "Ativo" : "Desativado");
+
+/** Lê todos os cadastros (aprovados, pendentes, rejeitados e desativados), página a página. */
 async function profiles() {
-  const { data } = await supabase.from("profiles")
-    .select("id, full_name, club_name, city, estado, email, phone, status, is_active, access_level, created_at, cpf, lion_number, birth_date")
-    .order("full_name");
-  return data ?? [];
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("profiles")
+      .select("id, full_name, club_name, city, estado, email, phone, status, is_active, access_level, created_at, cpf, lion_number, birth_date")
+      .order("full_name").order("id").range(from, from + 999);
+    if (error) throw new Error("Não foi possível ler os cadastros.");
+    all.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return all;
 }
+
+async function levelLabels() {
+  const { data } = await supabase.from("access_levels").select("key, label");
+  const m = new Map((data ?? []).map((l) => [l.key, l.label]));
+  return (p: { access_level: string | null; status: string }) => {
+    const key = p.access_level ?? (p.status === "approved" ? "approved" : "user");
+    return m.get(key) ?? key;
+  };
+}
+
+type P = Awaited<ReturnType<typeof profiles>>[number];
+const MEMBER_COLUMNS = ["Nome", "Clube", "Cidade", "Estado", "E-mail", "Telefone", "Status", "Conta", "Cadastro em"];
+const memberRow = (p: P) => [p.full_name, p.club_name, p.city, p.estado, p.email ?? "", p.phone ?? "",
+  STATUS[p.status] ?? p.status, SITUACAO(p), fmtDate(p.created_at)];
+const memberSheet = (name: string, list: P[]): ReportSheet => ({ name: `${name} (${list.length})`, columns: MEMBER_COLUMNS, rows: list.map(memberRow) });
+
+const COUNTS = [
+  ["Publicações", "posts"], ["Comentários", "post_comments"], ["Reações", "post_likes"],
+  ["Eventos", "events"], ["Enquetes", "polls"], ["Missões (LionsPass)", "missions"],
+  ["Documentos", "documents"], ["Clubes", "clubs"], ["Eleições oficiais", "vf_eleicoes"],
+  ["Homenagens no Memorial", "memorial_tributes"], ["Láureas concedidas", "member_lions_awards"],
+  ["Registros na base oficial", "member_registry"],
+] as const;
 
 export async function buildAdminReport(section: AdminReportSection): Promise<Report> {
   if (section === "dashboard") {
-    const ps = await profiles();
-    const count = (f: (p: any) => boolean) => ps.filter(f).length;
-    const clubs = new Map<string, number>();
-    ps.forEach((p) => clubs.set(p.club_name || "Sem clube", (clubs.get(p.club_name || "Sem clube") ?? 0) + 1));
-    const levels = new Map<string, number>();
-    ps.forEach((p) => levels.set(p.access_level || "—", (levels.get(p.access_level || "—") ?? 0) + 1));
-    const [posts, events, missions] = await Promise.all([
-      supabase.from("posts").select("id", { count: "exact", head: true }),
-      supabase.from("events").select("id", { count: "exact", head: true }),
-      supabase.from("missions").select("id", { count: "exact", head: true }),
+    const [ps, levelOf, ...counts] = await Promise.all([
+      profiles(), levelLabels(),
+      ...COUNTS.map(([, t]) => supabase.from(t).select("*", { count: "exact", head: true })),
     ]);
+    const s = memberSummary(ps);
+    const levels = new Map<string, number>();
+    ps.forEach((p) => levels.set(levelOf(p), (levels.get(levelOf(p)) ?? 0) + 1));
+    const byStatus = (st: string) => ps.filter((p) => p.status === st);
     return {
-      title: "Dashboard administrativo",
+      title: "Relatório executivo",
       sheets: [
         { name: "Resumo", columns: ["Indicador", "Total"], rows: [
-          ["Membros", ps.length], ["Aprovados", count((p) => p.status === "approved")],
-          ["Pendentes", count((p) => p.status === "pending")], ["Rejeitados", count((p) => p.status === "rejected")],
-          ["Inativos", count((p) => !p.is_active)], ["Publicações", posts.count ?? 0],
-          ["Eventos", events.count ?? 0], ["Missões", missions.count ?? 0],
+          ["Associados cadastrados", s.total], ["Aprovados", s.approved], ["Pendentes", s.pending],
+          ["Rejeitados", s.rejected], ["Contas desativadas", s.inactive],
+          ["Novos cadastros (30 dias)", s.last30],
+          ["Taxa de aprovação (analisados)", s.approvalRate], ["Taxa de rejeição (analisados)", s.rejectionRate],
+          ...COUNTS.map(([label], i) => [label, counts[i]?.count ?? 0] as [string, number]),
         ] },
-        { name: "Por clube", columns: ["Clube", "Associados", "%"], rows: [...clubs].sort((a, b) => b[1] - a[1])
-          .map(([c, n]) => [c, n, ps.length ? `${((n / ps.length) * 100).toFixed(1)}%` : "0%"]) },
-        { name: "Por nível", columns: ["Nível", "Usuários"], rows: [...levels] },
+        { name: "Por situação", columns: ["Situação", "Total", "%"], rows: [
+          ["Aprovados", s.approved, pct(s.approved, s.total)], ["Pendentes", s.pending, pct(s.pending, s.total)],
+          ["Rejeitados", s.rejected, pct(s.rejected, s.total)], ["Contas desativadas", s.inactive, pct(s.inactive, s.total)],
+        ] },
+        { name: "Por clube", columns: ["Clube", "Total", "Aprovados", "Pendentes", "Rejeitados", "Desativados", "% do total"],
+          rows: clubBreakdown(ps).map((c) => [c.club, c.total, c.approved, c.pending, c.rejected, c.inactive, pct(c.total, s.total)]) },
+        { name: "Por nível", columns: ["Nível", "Usuários", "%"],
+          rows: [...levels].sort((a, b) => b[1] - a[1]).map(([l, n]) => [l, n, pct(n, s.total)]) },
+        { name: "Cadastros por mês", columns: ["Mês", "Total", "Aprovados", "Pendentes", "Rejeitados"],
+          rows: monthlySignups(ps, 12).map((m) => [m.label, m.total, m.approved, m.pending, m.rejected]) },
+        memberSheet("Pendentes", byStatus("pending")),
+        memberSheet("Rejeitados", byStatus("rejected")),
+        memberSheet("Desativados", ps.filter((p) => !p.is_active)),
       ],
     };
   }
   if (section === "cadastros") {
     const ps = await profiles();
-    return { title: "Cadastros", sheets: [{ name: "Cadastros",
-      columns: ["Nome", "Clube", "Cidade", "Estado", "E-mail", "Telefone", "Status", "Cadastro em"],
-      rows: ps.map((p) => [p.full_name, p.club_name, p.city, p.estado, p.email ?? "", p.phone ?? "", STATUS[p.status] ?? p.status, fmtDate(p.created_at)]) }] };
+    const byStatus = (st: string) => ps.filter((p) => p.status === st);
+    return { title: "Cadastros", sheets: [
+      memberSheet("Todos", ps), memberSheet("Pendentes", byStatus("pending")),
+      memberSheet("Aprovados", byStatus("approved")), memberSheet("Rejeitados", byStatus("rejected")),
+    ] };
   }
   if (section === "niveis") {
-    const ps = await profiles();
+    const [ps, levelOf] = await Promise.all([profiles(), levelLabels()]);
     const { data: audit } = await supabase.from("access_level_audit").select("*").order("created_at", { ascending: false });
     const name = new Map(ps.map((p) => [p.id, p.full_name]));
     return { title: "Usuários e níveis", sheets: [
-      { name: "Usuários", columns: ["Nome", "Clube", "Cidade", "Nível", "Situação"],
-        rows: ps.map((p) => [p.full_name, p.club_name, p.city, p.access_level ?? "", p.is_active ? "Ativo" : "Inativo"]) },
+      { name: "Usuários", columns: ["Nome", "Clube", "Cidade", "Nível", "Status", "Conta"],
+        rows: ps.map((p) => [p.full_name, p.club_name, p.city, levelOf(p), STATUS[p.status] ?? p.status, SITUACAO(p)]) },
       { name: "Auditoria", columns: ["Usuário", "De", "Para", "Por", "Motivo", "Data"],
         rows: (audit ?? []).map((a) => [name.get(a.target_user_id) ?? "", a.old_level, a.new_level, name.get(a.changed_by ?? "") ?? "", a.reason ?? "", fmtDate(a.created_at)]) },
     ] };

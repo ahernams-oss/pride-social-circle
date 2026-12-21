@@ -1,5 +1,6 @@
 # Architecture rules
-- Inactive account deletion uses an authenticated admin-only server function and the Auth admin API; a profile DELETE trigger rechecks inactive status during cascading deletion, so concurrent reactivation cannot bypass the guard.
+- Account deletion (inactive or rejected accounts only) uses an authenticated admin-only server function and the Auth admin API; a profile DELETE trigger rechecks eligibility during cascading deletion, so concurrent reactivation or approval cannot bypass the guard.
+- Admin indices and reports derive member counts from the shared member-summary helpers over all profiles, so rejected and inactive accounts are never dropped from one view only.
 - Post reactions reuse post_likes with one reaction per member/post; Feed and profiles share reaction summaries under existing RLS, preserving legacy likes and avoiding row-count caps.
 - Registry imports reconcile by CPF, then Lion number, then normalized name with compatible birth date against stored records only; each stored record is claimed by at most one sheet row, so homonyms stay separate and legacy duplicates never block an import.
 - First-access manual acceptance wraps authenticated screens at the root, with immutable owner-readable receipts written only by an authenticated SQL function; activate a document only with its real privacy-policy URL/version so missing legal content never produces a false acknowledgment.

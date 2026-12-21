@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { memberSummary } from "@/lib/member-summary";
 import { AdminOnlineUsers } from "@/components/AdminOnlineUsers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -28,6 +29,7 @@ import {
   UserX,
   Users,
   Vote,
+  XCircle,
 } from "lucide-react";
 
 type ProfileRow = {
@@ -136,17 +138,7 @@ export function AdminDashboard() {
     })();
   }, []);
 
-  const stats = useMemo(() => {
-    const total = profiles.length;
-    const pending = profiles.filter((p) => p.status === "pending").length;
-    const approved = profiles.filter((p) => p.status === "approved").length;
-    const rejected = profiles.filter((p) => p.status === "rejected").length;
-    const inactive = profiles.filter((p) => !p.is_active).length;
-    const last30 = profiles.filter(
-      (p) => Date.now() - new Date(p.created_at).getTime() < 30 * 864e5,
-    ).length;
-    return { total, pending, approved, rejected, inactive, last30 };
-  }, [profiles]);
+  const stats = useMemo(() => memberSummary(profiles), [profiles]);
 
   const signupSeries = useMemo(() => {
     const months: { key: string; label: string; total: number }[] = [];
@@ -204,11 +196,12 @@ export function AdminDashboard() {
     <div className="space-y-4">
       <AdminOnlineUsers />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Associados cadastrados" value={stats.total} hint={`${stats.last30} nos últimos 30 dias`} icon={Users} />
-        <StatCard label="Aprovados" value={stats.approved} icon={CheckCircle2} tone="success" />
+        <StatCard label="Aprovados" value={stats.approved} hint={`${stats.approvalRate} dos analisados`} icon={CheckCircle2} tone="success" />
         <StatCard label="Pendentes de aprovação" value={stats.pending} icon={Clock} tone="warning" />
-        <StatCard label="Contas desativadas" value={stats.inactive} hint={`${stats.rejected} rejeitado(s)`} icon={UserX} tone="danger" />
+        <StatCard label="Rejeitados" value={stats.rejected} hint={`${stats.rejectionRate} dos analisados`} icon={XCircle} tone="danger" />
+        <StatCard label="Contas desativadas" value={stats.inactive} icon={UserX} tone="danger" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">

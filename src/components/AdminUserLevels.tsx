@@ -258,6 +258,7 @@ export function AdminUserLevels() {
                 <Badge variant={u.is_active ? "outline" : "destructive"}>
                   {u.is_active ? "Ativo" : "Desativado"}
                 </Badge>
+                {u.status === "rejected" && <Badge variant="destructive">Rejeitado</Badge>}
                 {superIds.has(u.id) ? (
                   <Badge className="bg-accent text-accent-foreground">Super Administrador</Badge>
                 ) : (<>
@@ -278,7 +279,7 @@ export function AdminUserLevels() {
                   {u.is_active ? "Desativar" : "Ativar"}
                 </Button>
                 {user && userDeletionError({ viewerIsAdmin: isAdmin, viewerId: user.id,
-                  targetId: u.id, targetIsActive: u.is_active, targetIsSuperAdmin: superIds.has(u.id) }) === null && (
+                  targetId: u.id, targetIsActive: u.is_active, targetIsRejected: u.status === "rejected", targetIsSuperAdmin: superIds.has(u.id) }) === null && (
                   <Button size="sm" variant="destructive" onClick={() => setDeleting(u)}>
                     <Trash2 className="mr-1 h-4 w-4" /> Excluir
                   </Button>
@@ -354,7 +355,7 @@ export function AdminUserLevels() {
       <Dialog open={!!deleting} onOpenChange={(o) => !o && !deleteMutation.isPending && setDeleting(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Excluir usuário desativado</DialogTitle>
+            <DialogTitle>Excluir usuário</DialogTitle>
             <DialogDescription>
               Excluir definitivamente {deleting?.full_name}? A conta, o perfil e os dados vinculados
               removidos junto com a conta, como publicações, comentários e reações, não poderão ser recuperados.
