@@ -38,7 +38,7 @@ export function DistrictMemberPicker({ members, value, onSelect, roleName }: {
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] bg-background p-0 motion-reduce:animate-none">
+      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] bg-background p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
         <Command shouldFilter={false} className="bg-background">
           <CommandInput aria-label="Buscar associado por nome ou clube" placeholder="Buscar por nome ou clube..." value={search} onValueChange={setSearch} />
           <div className="border-b px-3 py-2 text-xs text-muted-foreground" role="status">
