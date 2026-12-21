@@ -260,6 +260,13 @@
       "when": 1797385096700,
       "tag": "0036_comment_moderation_hide",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797880827080,
+      "tag": "0037_post_moderation_and_user_suspension",
+      "breakpoints": true
     }
   ]
 }

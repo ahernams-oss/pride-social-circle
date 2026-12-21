@@ -1502,6 +1502,8 @@ export type Database = {
           author_id: string
           content: string
           created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
           id: string
           image_url: string | null
           updated_at: string
@@ -1511,6 +1513,8 @@ export type Database = {
           author_id: string
           content: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           image_url?: string | null
           updated_at?: string
@@ -1519,6 +1523,8 @@ export type Database = {
           author_id?: string
           content?: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           image_url?: string | null
           updated_at?: string
@@ -2214,6 +2220,10 @@ export type Database = {
       }
       set_comment_hidden: {
         Args: { _comment_id: string; _hidden: boolean }
+        Returns: boolean
+      }
+      set_post_hidden: {
+        Args: { _hidden: boolean; _post_id: string }
         Returns: boolean
       }
       signup_club_directory: {

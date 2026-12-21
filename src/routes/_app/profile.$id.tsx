@@ -9,7 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PostCard, type FeedPost } from "@/components/PostCard";
 import { reactionsForPost } from "@/lib/post-reactions";
-import { MapPin, Building2, MessageCircle, Pencil } from "lucide-react";
+import { MapPin, Building2, MessageCircle, Pencil, Power, PowerOff } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAccess } from "@/lib/access-control";
+import { USER_SUSPENSION_KEY, canSuspendMember } from "@/lib/comment-moderation";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { LionsAwards } from "@/components/LionsAwards";
@@ -63,7 +66,11 @@ const LIONS_TITLES = [
 
 function ProfilePage() {
   const { id } = useParams({ from: "/_app/profile/$id" });
-  const { user, refresh } = useAuth();
+  const { user, refresh, isAdmin } = useAuth();
+  const { can } = useAccess();
+  const [suspendOpen, setSuspendOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [suspending, setSuspending] = useState(false);
   const nav = useNavigate();
   const [profile, setProfile] = useState<any>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -117,7 +124,7 @@ function ProfilePage() {
     setEducations((edus ?? []) as any);
 
     const { data: rows } = await supabase
-      .from("posts").select("id, author_id, content, image_url, created_at")
+      .from("posts").select("id, author_id, content, image_url, created_at, hidden_at")
       .eq("author_id", id).order("created_at", { ascending: false });
     const list = rows ?? [];
     const postIds = list.map((x) => x.id);
@@ -255,6 +262,25 @@ function ProfilePage() {
     { label: "Cargo no clube", filled: !!profile.role_in_club?.trim() },
   ];
   const missing = completenessFields.filter((f) => !f.filled);
+  const canSuspend = canSuspendMember({
+    hasPermission: can(USER_SUSPENSION_KEY, "approve"),
+    viewerId: user?.id,
+    viewerIsAdmin: isAdmin,
+    targetId: id,
+    targetLevel: profile.access_level,
+  });
+  const suspended = profile.is_active === false;
+  const toggleSuspension = async () => {
+    setSuspending(true);
+    const { error } = await supabase.rpc("admin_set_user_active", {
+      _user_id: id, _active: suspended, _reason: suspendReason.trim(),
+    });
+    setSuspending(false);
+    if (error) return toast.error(error.message);
+    toast.success(suspended ? "Usuário reativado." : "Usuário suspenso.");
+    setSuspendOpen(false);
+    await load();
+  };
   const percent = Math.round(((completenessFields.length - missing.length) / completenessFields.length) * 100);
 
   return (
@@ -399,6 +425,21 @@ function ProfilePage() {
           ) : (
             <>
               <h1 className="mt-3 text-2xl font-bold">{profile.full_name}</h1>
+              {canSuspend && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {profile.is_active === false && (
+                    <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">Conta suspensa</span>
+                  )}
+                  <Button
+                    size="sm"
+                    variant={profile.is_active === false ? "default" : "destructive"}
+                    onClick={() => { setSuspendReason(""); setSuspendOpen(true); }}
+                  >
+                    {profile.is_active === false ? <Power className="mr-1 h-4 w-4" /> : <PowerOff className="mr-1 h-4 w-4" />}
+                    {profile.is_active === false ? "Reativar usuário" : "Suspender usuário"}
+                  </Button>
+                </div>
+              )}
               {profile.lions_title && (
                 <div className="mt-1 text-sm font-medium text-gold">{profile.lions_title}</div>
               )}
@@ -565,6 +606,29 @@ function ProfilePage() {
       ) : (
         posts.map((p) => <PostCard key={p.id} post={p} onChange={load} />)
       )}
+
+      <Dialog open={suspendOpen} onOpenChange={setSuspendOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{suspended ? "Reativar usuário" : "Suspender usuário"}</DialogTitle>
+            <DialogDescription>
+              {suspended
+                ? `${profile.full_name} voltará a poder entrar no Lions Connecta.`
+                : `${profile.full_name} não conseguirá mais entrar no Lions Connecta até ser reativado.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="suspend-reason">Motivo (opcional)</Label>
+            <Textarea id="suspend-reason" rows={3} value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setSuspendOpen(false)}>Cancelar</Button>
+            <Button variant={suspended ? "default" : "destructive"} disabled={suspending} onClick={toggleSuspension}>
+              {suspending ? "Salvando..." : suspended ? "Reativar" : "Suspender"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

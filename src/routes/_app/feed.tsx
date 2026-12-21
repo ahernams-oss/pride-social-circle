@@ -53,7 +53,7 @@ function FeedPage() {
     if (!user) return;
     const { data: rows } = await supabase
       .from("posts")
-      .select("id, author_id, content, image_url, created_at")
+      .select("id, author_id, content, image_url, created_at, hidden_at")
       .order("created_at", { ascending: false })
       .limit(50);
     const list = rows ?? [];

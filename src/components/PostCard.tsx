@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { POST_REACTIONS, nextReaction, type PostReaction } from "@/lib/post-reactions";
 import { PhotoLightbox } from "@/components/PhotoLightbox";
 import { useAccess } from "@/lib/access-control";
-import { COMMENT_MODERATION_KEY, commentView } from "@/lib/comment-moderation";
+import { COMMENT_MODERATION_KEY, POST_MODERATION_KEY, commentView } from "@/lib/comment-moderation";
 
 export type FeedPost = {
   id: string;
@@ -21,6 +21,7 @@ export type FeedPost = {
   content: string;
   image_url: string | null;
   created_at: string;
+  hidden_at: string | null;
   author: { full_name: string; avatar_url: string | null; club_name: string } | null;
   likes_count: number;
   comments_count: number;
@@ -46,6 +47,9 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
   const { user, isAdmin } = useAuth();
   const { can } = useAccess();
   const canModerate = can(COMMENT_MODERATION_KEY, "approve");
+  const canModeratePosts = can(POST_MODERATION_KEY, "approve");
+  const postView = commentView(post, user?.id, canModeratePosts);
+  const postHidden = postView !== "visible";
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -116,6 +120,14 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
     onChange();
   };
 
+  const setPostHidden = async (hidden: boolean) => {
+    if (hidden && !confirm("Ocultar esta publicação? Ela deixará de aparecer para os outros associados.")) return;
+    const { error } = await supabase.rpc("set_post_hidden", { _post_id: post.id, _hidden: hidden });
+    if (error) return toast.error(hidden ? "Não foi possível ocultar a publicação." : "Não foi possível reexibir a publicação.");
+    toast.success(hidden ? "Publicação ocultada." : "Publicação reexibida.");
+    await onChange();
+  };
+
   const deletePost = async () => {
     if (!confirm("Apagar esta publicação?")) return;
     const { error } = await supabase.from("posts").delete().eq("id", post.id);
@@ -149,8 +161,10 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
   };
   const secsLeft = Math.max(0, Math.ceil((new Date(post.created_at).getTime() + EDIT_WINDOW_MS - now) / 1000));
 
+  if (postView === "removed") return null;
+
   return (
-    <article className="rounded-xl border bg-card shadow-sm">
+    <article className={`rounded-xl border bg-card shadow-sm ${postHidden ? "border-dashed" : ""}`}>
       <header className="flex items-start justify-between gap-3 p-4">
         <Link to="/profile/$id" params={{ id: post.author_id }} className="flex items-center gap-3 group">
           <Avatar className="h-10 w-10 ring-2 ring-gold/30">
@@ -171,6 +185,12 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
             <span className="text-xs tabular-nums">{Math.floor(secsLeft / 60)}:{String(secsLeft % 60).padStart(2, "0")}</span>
           </Button>
         )}
+        {canModeratePosts && (
+          <Button variant="ghost" size="sm" onClick={() => setPostHidden(!postHidden)} className="min-h-11 text-muted-foreground">
+            {postHidden ? <Eye className="mr-1 h-4 w-4" /> : <EyeOff className="mr-1 h-4 w-4" />}
+            {postHidden ? "Reexibir publicação" : "Ocultar publicação"}
+          </Button>
+        )}
         {canDelete && (
           <Button variant="ghost" size="icon" aria-label="Apagar publicação" onClick={deletePost} className="text-muted-foreground hover:text-destructive">
             <Trash2 className="h-4 w-4" />
@@ -179,7 +199,15 @@ export function PostCard({ post, onChange }: { post: FeedPost; onChange: () => v
         </div>
       </header>
 
-      <div className="px-4 pb-3">
+      {postHidden && (
+        <div className="mx-4 mb-3 flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-muted-foreground">
+          <EyeOff className="mt-0.5 h-4 w-4 shrink-0" />
+          {postView === "hidden-for-author"
+            ? "Sua publicação foi ocultada pela moderação e não aparece para os outros associados."
+            : "Ocultada pela moderação — os outros associados não veem esta publicação."}
+        </div>
+      )}
+      <div className={`px-4 pb-3 ${postHidden ? "opacity-60" : ""}`}>
         {editing ? (
           <div className="space-y-2">
             <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} />

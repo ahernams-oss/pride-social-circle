@@ -66,6 +66,16 @@ export const EXTRA_PERMISSIONS = [
     label: "Ocultar comentários ofensivos",
     description: "Permite ocultar e reexibir comentários nas publicações.",
   },
+  {
+    key: "post-moderation",
+    label: "Ocultar publicações ofensivas",
+    description: "Permite ocultar e reexibir publicações do Feed e dos perfis.",
+  },
+  {
+    key: "user-suspension",
+    label: "Suspender usuários",
+    description: "Permite suspender e reativar a conta de associados (exceto administradores).",
+  },
 ] as const;
 
 export const MENU_BY_KEY = new Map(MENUS.map((m) => [m.key, m]));
