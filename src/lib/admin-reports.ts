@@ -132,6 +132,47 @@ export async function buildAdminReport(section: AdminReportSection): Promise<Rep
     rows: (data ?? []).map((a) => [name.get(a.user_id) ?? "", CAT[a.category] ?? a.category, a.title, a.institution, fmtDay(a.awarded_on), name.get(a.granted_by) ?? ""]) }] };
 }
 
+/** Lê todas as linhas de uma consulta, de 1000 em 1000, para não cortar o relatório. */
+async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const all: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) throw new Error("Não foi possível ler os dados dos perfis.");
+    all.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return all;
+}
+
+const yesNo = (b: boolean) => (b ? "Sim" : "Não");
+
+/** Relatório exclusivo de administradores com todos os dados do perfil de cada usuário. */
+export async function buildFullProfilesReport(): Promise<Report> {
+  const [ps, levelOf, educations, history, awards] = await Promise.all([
+    readAll((a, b) => supabase.from("profiles").select("*").order("full_name").order("id").range(a, b)),
+    levelLabels(),
+    readAll((a, b) => supabase.from("profile_educations").select("*").order("user_id").order("id").range(a, b)),
+    readAll((a, b) => supabase.from("user_role_history").select("*").order("user_id").order("start_date", { ascending: false }).order("id").range(a, b)),
+    readAll((a, b) => supabase.from("member_lions_awards").select("*").order("user_id").order("awarded_on", { ascending: false }).order("id").range(a, b)),
+  ]);
+  const name = new Map(ps.map((p) => [p.id, p.full_name]));
+  return { title: "Perfis completos", sheets: [
+    { name: `Perfis (${ps.length})`,
+      columns: ["Nome", "Título Leonístico", "Clube", "Cidade", "Cargo no clube", "Cargo no Distrito", "Telefone celular", "E-mail",
+        "Data de nascimento", "CPF", "Número Lion", "CEP", "Logradouro", "Número", "Complemento", "Bairro", "Estado (UF)", "Bio",
+        "Status", "Conta", "Nível de acesso", "Cadastro concluído", "Cadastro em", "Atualizado em"],
+      rows: ps.map((p) => [p.full_name, p.lions_title ?? "", p.club_name, p.city, p.role_in_club, p.role_in_district, p.phone ?? "", p.email ?? "",
+        fmtDay(p.birth_date), p.cpf, p.lion_number, p.cep, p.logradouro, p.numero, p.complemento, p.bairro, p.estado, p.bio,
+        STATUS[p.status] ?? p.status, SITUACAO(p), levelOf(p), yesNo(p.onboarding_done), fmtDate(p.created_at), fmtDate(p.updated_at)]) },
+    { name: `Formação (${educations.length})`, columns: ["Usuário", "Instituição", "Curso", "Nível", "Início", "Conclusão"],
+      rows: educations.map((e) => [name.get(e.user_id) ?? "", e.institution, e.course, e.level, e.year_start ?? "", e.year_end ?? ""]) },
+    { name: `Histórico de cargos (${history.length})`, columns: ["Usuário", "Âmbito", "Cargo", "Início", "Término"],
+      rows: history.map((h) => [name.get(h.user_id) ?? "", h.scope === "district" ? "Distrito" : "Clube", h.role_name, fmtDay(h.start_date), fmtDay(h.end_date)]) },
+    { name: `Láureas (${awards.length})`, columns: ["Usuário", "Categoria", "Título", "Instituição", "Data", "Descrição"],
+      rows: awards.map((a) => [name.get(a.user_id) ?? "", a.category, a.title, a.institution, fmtDay(a.awarded_on), a.description]) },
+  ] };
+}
+
 const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const stamp = () => new Date().toISOString().slice(0, 10);
 

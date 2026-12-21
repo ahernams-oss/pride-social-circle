@@ -209,7 +209,7 @@ function AdminPanel() {
         ))}
       </div>
 
-      {section !== "gerencial" && <AdminReportButtons section={section} />}
+      {section !== "gerencial" && <AdminReportButtons section={section} fullProfiles={isAdmin} />}
 
       {section === "gerencial" ? (
         isSuper ? <AdminInsights /> : null
