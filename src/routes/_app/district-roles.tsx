@@ -8,19 +8,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DistrictMemberPicker } from "@/components/DistrictMemberPicker";
 import { Award, Plus, Trash2, Pencil, X, UserPlus, UserX, CalendarRange } from "lucide-react";
 import { toast } from "sonner";
 import { ANO_LEONISTICO_KEY, anoLeonistico } from "@/lib/birthday-message";
 import { PaginationControls, usePagination } from "@/components/Pagination";
 
-export const Route = createFileRoute("/_app/district-roles")({ component: DistrictRolesPage });
+export const Route = createFileRoute("/_app/district-roles")({
+  component: DistrictRolesPage,
+  head: () => ({ meta: [
+    { title: "Cargos no Distrito | Lions Connecta" },
+    { name: "description", content: "Cargos e responsáveis do Distrito LC-11 no Lions Connecta." },
+    { property: "og:title", content: "Cargos no Distrito | Lions Connecta" },
+    { property: "og:description", content: "Cargos e responsáveis do Distrito LC-11 no Lions Connecta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+});
 
 type DistrictRole = {
   id: string;
@@ -279,40 +283,9 @@ function DistrictRolesPage() {
                     )}
 
                     {isAssigning && isAdmin && (
-                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                        <Select value={assignSelect} onValueChange={setAssignSelect}>
-                          <SelectTrigger className="flex-1">
-                            <SelectValue placeholder="Selecione o membro">
-                              {(() => {
-                                const sel = profiles.find((x) => x.id === assignSelect);
-                                if (!sel) return "Selecione o membro";
-                                return (
-                                  <span className="flex items-center gap-2">
-                                    <Avatar className="h-6 w-6">
-                                      <AvatarImage src={sel.avatar_url ?? undefined} alt={sel.full_name ?? ""} />
-                                      <AvatarFallback className="text-[10px]">{sel.full_name?.[0] ?? "?"}</AvatarFallback>
-                                    </Avatar>
-                                    <span className="truncate">{sel.full_name}{sel.club_name ? ` — ${sel.club_name}` : ""}</span>
-                                  </span>
-                                );
-                              })()}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {profiles.map((pp) => (
-                              <SelectItem key={pp.id} value={pp.id}>
-                                <span className="flex items-center gap-2">
-                                  <Avatar className="h-6 w-6">
-                                    <AvatarImage src={pp.avatar_url ?? undefined} alt={pp.full_name ?? ""} />
-                                    <AvatarFallback className="text-[10px]">{pp.full_name?.[0] ?? "?"}</AvatarFallback>
-                                  </Avatar>
-                                  <span>{pp.full_name ?? "(sem nome)"}{pp.club_name ? ` — ${pp.club_name}` : ""}</span>
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <div className="flex gap-2">
+                      <div className="mt-3 flex min-w-0 flex-col gap-2">
+                        <DistrictMemberPicker members={profiles} value={assignSelect} onSelect={setAssignSelect} roleName={r.name} />
+                        <div className="flex justify-end gap-2">
                           <Button size="sm" onClick={() => confirmAssign(r.id)}>Salvar</Button>
                           <Button size="sm" variant="outline" onClick={() => setAssigningId(null)}>Cancelar</Button>
                         </div>
