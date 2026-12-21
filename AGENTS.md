@@ -1,4 +1,5 @@
 # Architecture rules
+- Registration review uses staff-only SQL verification results rather than exposing member_registry; moderator decisions use a status-only SQL function that protects staff and Super Administrators.
 - Full profile details use an authenticated SQL function checking active staff roles and excluding Super Administrators unless self; the profile screen renders only its authorized result to avoid granting editing rights.
 - Profile wall photos use a private storage bucket with exactly three fixed object paths per owner; storage policies enforce slots and ownership so concurrent uploads cannot exceed the limit.
 - Account deletion (inactive or rejected accounts only) uses an authenticated admin-only server function and the Auth admin API; a profile DELETE trigger rechecks eligibility during cascading deletion, so concurrent reactivation or approval cannot bypass the guard.

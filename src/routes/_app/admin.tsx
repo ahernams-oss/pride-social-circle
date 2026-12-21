@@ -12,7 +12,8 @@ import { AdminDashboard } from "@/components/AdminDashboard";
 import { AdminInsights } from "@/components/AdminInsights";
 import { AdminReportButtons } from "@/components/AdminReportButtons";
 import { useAccess } from "@/lib/access-control";
-import { formatCpf, matchProfile, type RegistryEntry } from "@/lib/registry";
+import { formatCpf, type MatchResult } from "@/lib/registry";
+import { canBulkApproveRegistration } from "@/lib/registration-review";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ function AdminPage() {
 function AdminPanel() {
   const { can } = useAccess();
   const [rows, setRows] = useState<Row[]>([]);
-  const [registry, setRegistry] = useState<RegistryEntry[]>([]);
+  const [checks, setChecks] = useState<Map<string, MatchResult>>(new Map());
   const [section, setSection] = useState<"dashboard" | "cadastros" | "niveis" | "permissoes" | "base" | "gerencial">("dashboard");
   const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
   const [bulk, setBulk] = useState(false);
@@ -90,14 +91,19 @@ function AdminPanel() {
 
 
   const load = useCallback(async () => {
-    const [{ data }, { data: reg }] = await Promise.all([
-      supabase.from("profiles")
+    const { data, error } = await supabase.from("profiles")
         .select("id, full_name, club_name, city, status, avatar_url, created_at, cpf, lion_number, birth_date, is_active")
-        .eq("status", tab).order("created_at", { ascending: false }),
-      supabase.from("member_registry").select("full_name, cpf, lion_number, birth_date"),
-    ]);
+        .eq("status", tab).order("created_at", { ascending: false });
+    if (error) { toast.error("Não foi possível carregar os cadastros"); return; }
+    const { data: results, error: checkError } = await supabase.rpc("staff_registration_checks", {
+      _ids: (data ?? []).map((r) => r.id),
+    });
+    if (checkError) toast.error("Não foi possível conferir os cadastros com a base oficial");
+    setChecks(new Map((results ?? []).map((r) => [r.user_id, {
+      matched: r.matched, found: r.found, cpfFound: false,
+      lionOk: r.lion_ok, birthOk: r.birth_ok, nameOk: r.name_ok,
+    }])));
     setRows((data ?? []) as Row[]);
-    setRegistry((reg ?? []) as RegistryEntry[]);
   }, [tab]);
 
   useEffect(() => { load(); }, [load]);
@@ -114,25 +120,18 @@ function AdminPanel() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir o cadastro"),
   });
 
-  const registryMap = useMemo(() => {
-    const m = new Map<string, RegistryEntry>();
-    registry.forEach((r) => {
-      if (r.cpf) m.set(`cpf:${r.cpf}`, r);
-      if (r.lion_number) m.set(`lion:${r.lion_number}`, r);
-    });
-    return m;
-  }, [registry]);
-
   const setStatus = async (id: string, status: Row["status"]) => {
-    const { error } = await supabase.from("profiles").update({ status }).eq("id", id);
+    const { error } = isAdmin
+      ? await supabase.from("profiles").update({ status }).eq("id", id)
+      : await supabase.rpc("staff_set_registration_status", { _user_id: id, _status: status });
     if (error) return toast.error(error.message);
     toast.success("Atualizado");
     load();
   };
 
   const verifiedPending = useMemo(
-    () => rows.filter((r) => r.status === "pending" && matchProfile(r, registryMap).matched),
-    [rows, registryMap],
+    () => rows.filter((r) => canBulkApproveRegistration(r.status, checks.get(r.id)?.matched)),
+    [rows, checks],
   );
 
   // Limpa seleções que não são mais verificadas pendentes
@@ -169,16 +168,16 @@ function AdminPanel() {
     let ok = 0;
     const fails: string[] = [];
     for (const r of selectedVerified) {
-      const { error } = await supabase.rpc("admin_set_access_level", {
+      const { error } = isAdmin ? await supabase.rpc("admin_set_access_level", {
         _user_id: r.id,
         _level: "approved",
         _reason: reason,
-      });
+      }) : await supabase.rpc("staff_set_registration_status", { _user_id: r.id, _status: "approved" });
       if (error) fails.push(`${r.full_name}: ${error.message}`);
       else ok++;
     }
     setBulk(false);
-    if (ok) toast.success(`${ok} cadastro(s) aprovado(s) com auditoria registrada.`);
+    if (ok) toast.success(`${ok} cadastro(s) aprovado(s)${isAdmin ? " com auditoria registrada" : ""}.`);
     if (fails.length) toast.error(`Falhas: ${fails.slice(0, 3).join(" · ")}${fails.length > 3 ? "…" : ""}`);
     load();
   };
@@ -278,7 +277,7 @@ function AdminPanel() {
         <p className="rounded-xl border bg-card p-12 text-center text-muted-foreground">Nada por aqui.</p>
       ) : (
         rows.map((r) => {
-          const m = matchProfile(r, registryMap);
+          const m = checks.get(r.id) ?? { matched: false, found: false, lionOk: false, birthOk: false, nameOk: false };
           const cls = m.matched
             ? "border-[#39FF14] bg-[#39FF14]/15 shadow-[0_0_14px_rgba(57,255,20,0.45)]"
             : m.found
@@ -353,8 +352,9 @@ function AdminPanel() {
         })
       )}
       <p className="rounded-lg bg-muted p-4 text-xs text-muted-foreground">
-        Dica: importe a planilha oficial em <strong>Base de associados</strong> para que os cadastros conferidos
-        apareçam destacados em verde.
+        {isAdmin ? <>Dica: importe a planilha oficial em <strong>Base de associados</strong> para que os cadastros conferidos
+        apareçam destacados em verde.</> : <>Os cadastros são conferidos com a base oficial importada por um administrador.
+        Cadastros verificados aparecem destacados em verde.</>}
       </p>
       </>
       )}

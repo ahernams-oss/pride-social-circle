@@ -2235,6 +2235,21 @@ export type Database = {
           name: string
         }[]
       }
+      staff_registration_checks: {
+        Args: { _ids: string[] }
+        Returns: {
+          birth_ok: boolean
+          found: boolean
+          lion_ok: boolean
+          matched: boolean
+          name_ok: boolean
+          user_id: string
+        }[]
+      }
+      staff_set_registration_status: {
+        Args: { _status: string; _user_id: string }
+        Returns: undefined
+      }
       track_activity: { Args: { _seconds: number }; Returns: undefined }
       vf_apuracao: {
         Args: { _eleicao_id: string }

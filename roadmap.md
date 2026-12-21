@@ -1,4 +1,5 @@
 # Tasks
+- [x] Verify moderator registration checks, individual decisions and bulk approval, preserving admin-only controls.
 - [x] Verify staff-only complete profile details, with the Super Administrator exception and no third-party editing.
 - [x] Add and verify enlarged profile photos and a three-photo owner-managed profile wall.
 - [x] Add and verify admin-only deletion of inactive users, preserving Super Administrator protection.
