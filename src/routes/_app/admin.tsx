@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { RequireAccess } from "@/components/RequireAccess";
 import { AdminCreateUser } from "@/components/AdminCreateUser";
@@ -14,6 +14,7 @@ import { AdminReportButtons } from "@/components/AdminReportButtons";
 import { useAccess } from "@/lib/access-control";
 import { formatCpf, type MatchResult } from "@/lib/registry";
 import { canBulkApproveRegistration } from "@/lib/registration-review";
+import { PaginationControls, PAGE_SIZE } from "@/components/Pagination";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,11 @@ import { userDeletionError } from "@/lib/user-deletion";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_app/admin")({
+  validateSearch: (search: Record<string, unknown>): { page?: number; tab?: string; section?: string } => ({
+    ...(typeof search["page"] === "number" && Number.isInteger(search["page"]) ? { page: search["page"] } : {}),
+    ...(typeof search["tab"] === "string" ? { tab: search["tab"] } : {}),
+    ...(typeof search["section"] === "string" ? { section: search["section"] } : {}),
+  }),
   component: AdminPage,
   head: () => ({
     meta: [
@@ -59,11 +65,17 @@ function AdminPage() {
 }
 
 function AdminPanel() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { can } = useAccess();
   const [rows, setRows] = useState<Row[]>([]);
   const [checks, setChecks] = useState<Map<string, MatchResult>>(new Map());
-  const [section, setSection] = useState<"dashboard" | "cadastros" | "niveis" | "permissoes" | "base" | "gerencial">("dashboard");
-  const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
+  const section = search.section === "cadastros" || search.section === "niveis" || search.section === "permissoes" || search.section === "base" || search.section === "gerencial" ? search.section : "dashboard";
+  const tab = search.tab === "approved" || search.tab === "rejected" ? search.tab : "pending";
+  const currentPage = Math.max(0, (search.page ?? 1) - 1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const loadVersion = useRef(0);
   const [bulk, setBulk] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { isAdmin, level, user } = useAuth();
@@ -91,20 +103,39 @@ function AdminPanel() {
 
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("profiles")
-        .select("id, full_name, club_name, city, status, avatar_url, created_at, cpf, lion_number, birth_date, is_active")
-        .eq("status", tab).order("created_at", { ascending: false });
-    if (error) { toast.error("Não foi possível carregar os cadastros"); return; }
+    const version = ++loadVersion.current;
+    setLoading(true);
+    const pageRows: Row[] = [];
+    let count = 0;
+    do {
+    const { data, error, count: matchingCount } = await supabase.from("profiles")
+        .select("id, full_name, club_name, city, status, avatar_url, created_at, cpf, lion_number, birth_date, is_active", { count: "exact" })
+        .eq("status", tab).order("created_at", { ascending: false }).order("id")
+        .range(currentPage * PAGE_SIZE + pageRows.length, (currentPage + 1) * PAGE_SIZE - 1);
+    if (version !== loadVersion.current) return;
+    if (error) { setLoading(false); toast.error("Não foi possível carregar os cadastros"); return; }
+    count = matchingCount ?? 0;
+    pageRows.push(...(data ?? []) as Row[]);
+    if (!data?.length) break;
+    } while (pageRows.length < PAGE_SIZE && currentPage * PAGE_SIZE + pageRows.length < count);
+    setTotal(count);
+    const lastPage = Math.max(0, Math.ceil(count / PAGE_SIZE) - 1);
+    if (currentPage > lastPage) {
+      await navigate({ search: (prev) => ({ ...prev, page: lastPage + 1 }), replace: true });
+      return;
+    }
     const { data: results, error: checkError } = await supabase.rpc("staff_registration_checks", {
-      _ids: (data ?? []).map((r) => r.id),
+      _ids: pageRows.map((r) => r.id),
     });
+    if (version !== loadVersion.current) return;
     if (checkError) toast.error("Não foi possível conferir os cadastros com a base oficial");
     setChecks(new Map((results ?? []).map((r) => [r.user_id, {
       matched: r.matched, found: r.found, cpfFound: false,
       lionOk: r.lion_ok, birthOk: r.birth_ok, nameOk: r.name_ok,
     }])));
-    setRows((data ?? []) as Row[]);
-  }, [tab]);
+    setRows(pageRows);
+    setLoading(false);
+  }, [tab, currentPage, navigate]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -200,7 +231,7 @@ function AdminPanel() {
         {sections.map(([k, label]) => (
           <button
             key={k}
-            onClick={() => setSection(k)}
+            onClick={() => navigate({ search: (prev) => ({ ...prev, section: k, page: 1 }) })}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${section === k ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
           >
             {label}
@@ -226,7 +257,7 @@ function AdminPanel() {
         {(["pending", "approved", "rejected"] as const).map((t) => (
           <button
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { setSelected(new Set()); navigate({ search: (prev) => ({ ...prev, tab: t, page: 1 }) }); }}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
           >
             {t === "pending" ? "Pendentes" : t === "approved" ? "Aprovados" : "Rejeitados"}
@@ -241,17 +272,17 @@ function AdminPanel() {
             <div className="font-semibold">Aprovação em lote de verificados</div>
             <div className="text-muted-foreground">
               {verifiedPending.length === 0
-                ? "Nenhum cadastro pendente confere com a base oficial no momento."
-                : `Marque os cadastros verificados que deseja aprovar (${verifiedPending.length} disponível(is), ${selectedVerified.length} selecionado(s)).`}
+                ? "Nenhum cadastro pendente nesta página confere com a base oficial no momento."
+                : `Marque os cadastros verificados desta página que deseja aprovar (${verifiedPending.length} disponível(is), ${selectedVerified.length} selecionado(s)).`}
             </div>
           </div>
-          {verifiedPending.length > 0 && (
+          {!loading && verifiedPending.length > 0 && (
             <Button size="sm" variant="outline" onClick={toggleSelectAll}>
               {selectedVerified.length === verifiedPending.length ? "Desmarcar todos" : "Selecionar todos"}
             </Button>
           )}
           <Button
-            disabled={bulk || selectedVerified.length === 0}
+            disabled={loading || bulk || selectedVerified.length === 0}
             onClick={approveVerified}
           >
             <ShieldCheck className="mr-1 h-4 w-4" />
@@ -273,7 +304,7 @@ function AdminPanel() {
         </span>
       </div>
 
-      {rows.length === 0 ? (
+      {loading ? <p className="rounded-xl border bg-card p-12 text-center text-muted-foreground">Carregando cadastros…</p> : rows.length === 0 ? (
         <p className="rounded-xl border bg-card p-12 text-center text-muted-foreground">Nada por aqui.</p>
       ) : (
         rows.map((r) => {
@@ -351,6 +382,10 @@ function AdminPanel() {
           );
         })
       )}
+      {!loading && <PaginationControls currentPage={currentPage} totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+        shownFrom={total === 0 ? 0 : currentPage * PAGE_SIZE + 1}
+        shownTo={Math.min(currentPage * PAGE_SIZE + rows.length, total)} total={total}
+        onPage={(page) => { setSelected(new Set()); navigate({ search: (prev) => ({ ...prev, page: page + 1 }) }); }} />}
       <p className="rounded-lg bg-muted p-4 text-xs text-muted-foreground">
         {isAdmin ? <>Dica: importe a planilha oficial em <strong>Base de associados</strong> para que os cadastros conferidos
         apareçam destacados em verde.</> : <>Os cadastros são conferidos com a base oficial importada por um administrador.
