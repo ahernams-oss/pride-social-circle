@@ -302,6 +302,13 @@
       "when": 1797892945474,
       "tag": "0042_moderator_registration_panel",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797976749617,
+      "tag": "0043_member_registry_staff_edit",
+      "breakpoints": true
     }
   ]
 }

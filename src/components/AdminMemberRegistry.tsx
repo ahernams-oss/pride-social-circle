@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Search, Trash2, Upload } from "lucide-react";
-import { formatCpf, parseRegistryRows, prepareRegistryImport, type RegistryEntry } from "@/lib/registry";
+import { Download, FileSpreadsheet, Pencil, Search, Trash2, Upload } from "lucide-react";
+import { formatCpf, parseRegistryRows, prepareRegistryImport, registryEditEntry, type RegistryEntry } from "@/lib/registry";
+import { useAuth } from "@/lib/auth-context";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { PaginationControls, usePagination } from "@/components/Pagination";
 
 type Row = RegistryEntry & { id: string; created_at: string };
@@ -13,6 +16,9 @@ type Row = RegistryEntry & { id: string; created_at: string };
 const TEMPLATE = "Nome;CPF;Numero Lion;Data de Nascimento\nMaria Souza;12345678901;1234567;01/02/1970\n";
 
 export function AdminMemberRegistry() {
+  const { isAdmin } = useAuth();
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -21,12 +27,17 @@ export function AdminMemberRegistry() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    const all: Row[] = [];
+    for (;;) {
     const { data, error } = await supabase
       .from("member_registry")
       .select("id, full_name, cpf, lion_number, birth_date, created_at")
-      .order("full_name");
-    if (error) toast.error(error.message);
-    setRows((data ?? []) as Row[]);
+      .order("full_name").order("id").range(all.length, all.length + 499);
+    if (error) { toast.error("Não foi possível carregar a Base oficial"); setLoading(false); return; }
+    if (!data?.length) break;
+    all.push(...data as Row[]);
+    }
+    setRows(all);
     setLoading(false);
   }, []);
 
@@ -102,6 +113,20 @@ export function AdminMemberRegistry() {
     setRows((r) => r.filter((x) => x.id !== id));
   };
 
+  const saveEdit = async () => {
+    if (!editing || saving) return;
+    let entry: RegistryEntry;
+    try { entry = registryEditEntry(editing); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Confira os dados"); return; }
+    setSaving(true);
+    const { data, error } = await supabase.from("member_registry").update(entry).eq("id", editing.id).select("id").single();
+    setSaving(false);
+    if (error || !data) { toast.error("Não foi possível salvar. Confira os dados e se o CPF já está em outro registro."); return; }
+    setEditing(null);
+    toast.success("Registro da Base oficial atualizado");
+    await load();
+  };
+
   const clearAll = async () => {
     if (!confirm("Remover todos os registros da base oficial?")) return;
     const { error } = await supabase.from("member_registry").delete().neq("id", "00000000-0000-0000-0000-000000000000");
@@ -130,10 +155,10 @@ export function AdminMemberRegistry() {
             <Button variant="outline" size="sm" onClick={downloadTemplate}>
               <Download className="mr-1 h-4 w-4" /> Modelo CSV
             </Button>
-            <Button size="sm" disabled={importing} onClick={() => fileRef.current?.click()}>
+            {isAdmin && <Button size="sm" disabled={importing} onClick={() => fileRef.current?.click()}>
               <Upload className="mr-1 h-4 w-4" /> {importing ? "Importando…" : "Importar Excel/CSV"}
-            </Button>
-            {rows.length > 0 && (
+            </Button>}
+            {isAdmin && rows.length > 0 && (
               <Button variant="destructive" size="sm" onClick={clearAll}>
                 <Trash2 className="mr-1 h-4 w-4" /> Limpar base
               </Button>
@@ -181,9 +206,12 @@ export function AdminMemberRegistry() {
                 <span className="text-xs text-muted-foreground">
                   {r.birth_date ? new Date(`${r.birth_date}T12:00:00`).toLocaleDateString("pt-BR") : "—"}
                 </span>
-                <Button size="icon" variant="ghost" onClick={() => removeRow(r.id)} aria-label="Remover">
-                  <Trash2 className="h-4 w-4" />
+                <Button size="icon" variant="ghost" onClick={() => setEditing({ ...r })} aria-label={`Editar ${r.full_name}`}>
+                  <Pencil className="h-4 w-4" />
                 </Button>
+                {isAdmin && <Button size="icon" variant="ghost" onClick={() => removeRow(r.id)} aria-label="Remover">
+                  <Trash2 className="h-4 w-4" />
+                </Button>}
               </li>
             ))}
           </ul>
@@ -198,6 +226,21 @@ export function AdminMemberRegistry() {
           </>
         )}
       </div>
+      <Dialog open={!!editing} onOpenChange={(open) => !open && !saving && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar registro da Base oficial</DialogTitle>
+            <DialogDescription>Corrija os dados usados na conferência dos cadastros. Esta alteração não modifica o perfil do associado.</DialogDescription>
+          </DialogHeader>
+          {editing && <form onSubmit={(event) => { event.preventDefault(); void saveEdit(); }} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="registry-name">Nome completo</Label><Input id="registry-name" required disabled={saving} value={editing.full_name} onChange={(e) => setEditing({ ...editing, full_name: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor="registry-cpf">CPF</Label><Input id="registry-cpf" inputMode="numeric" disabled={saving} value={editing.cpf ?? ""} onChange={(e) => setEditing({ ...editing, cpf: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor="registry-lion">Número Lion</Label><Input id="registry-lion" inputMode="numeric" disabled={saving} value={editing.lion_number ?? ""} onChange={(e) => setEditing({ ...editing, lion_number: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor="registry-birth">Data de nascimento</Label><Input id="registry-birth" type="date" disabled={saving} value={editing.birth_date ?? ""} onChange={(e) => setEditing({ ...editing, birth_date: e.target.value })} /></div>
+            <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar alterações"}</Button></DialogFooter>
+          </form>}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

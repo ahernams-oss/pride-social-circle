@@ -1,6 +1,16 @@
 import { describe, test } from "node:test";
 import { deepStrictEqual, strictEqual, throws } from "node:assert";
-import { matchProfile, parseRegistryRows, prepareRegistryImport, type RegistryEntry } from "./registry";
+import { matchProfile, parseRegistryRows, prepareRegistryImport, registryEditEntry, type RegistryEntry } from "./registry";
+
+test("correção da base exige nome e aceita documentos opcionais", () => {
+  deepStrictEqual(registryEditEntry({ full_name: " Maria ", cpf: "", lion_number: "", birth_date: "" }), { full_name: "Maria", cpf: null, lion_number: null, birth_date: null });
+  throws(() => registryEditEntry({ full_name: " ", cpf: null, lion_number: null, birth_date: null }));
+});
+test("correção normaliza CPF e Lion e rejeita CPF incompleto", () => {
+  const entry = { full_name: "Maria", cpf: "123.456.789-01", lion_number: "123-4", birth_date: "1970-02-01" };
+  deepStrictEqual(registryEditEntry(entry), { ...entry, cpf: "12345678901", lion_number: "1234" });
+  throws(() => registryEditEntry({ ...entry, cpf: "123" }));
+});
 
 describe("reimportação sem CPF", () => {
   const entry: RegistryEntry = { full_name: "Maria Souza", cpf: null, lion_number: "1234567", birth_date: null };

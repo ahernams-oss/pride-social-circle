@@ -1,0 +1,5 @@
+DROP POLICY "Admins manage member registry" ON public.member_registry;
+CREATE POLICY "Staff read member registry" ON public.member_registry FOR SELECT TO authenticated USING ((select public.has_role((select auth.uid()), 'admin')) OR ((select public.has_role((select auth.uid()), 'moderator')) AND (select public.account_is_active((select auth.uid())))));
+CREATE POLICY "Staff update member registry" ON public.member_registry FOR UPDATE TO authenticated USING ((select public.has_role((select auth.uid()), 'admin')) OR ((select public.has_role((select auth.uid()), 'moderator')) AND (select public.account_is_active((select auth.uid()))))) WITH CHECK ((select public.has_role((select auth.uid()), 'admin')) OR ((select public.has_role((select auth.uid()), 'moderator')) AND (select public.account_is_active((select auth.uid())))));
+CREATE POLICY "Admins insert member registry" ON public.member_registry FOR INSERT TO authenticated WITH CHECK ((select public.has_role((select auth.uid()), 'admin')));
+CREATE POLICY "Admins delete member registry" ON public.member_registry FOR DELETE TO authenticated USING ((select public.has_role((select auth.uid()), 'admin')));

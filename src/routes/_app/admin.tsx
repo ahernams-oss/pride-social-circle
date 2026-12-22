@@ -91,8 +91,9 @@ function AdminPanel() {
         ["dashboard", "Dashboard"],
         ["cadastros", "Cadastros"],
         ...(isAdmin
-          ? ([["niveis", "Usuários e níveis"], ["permissoes", "Níveis e permissões"], ["base", "Base de associados"]] as const)
+          ? ([["niveis", "Usuários e níveis"], ["permissoes", "Níveis e permissões"]] as const)
           : ([] as const)),
+        ["base", "Base de associados"],
         ...(isSuper ? ([["gerencial", "Informações gerenciais"]] as const) : ([] as const)),
       ] as ["dashboard" | "cadastros" | "niveis" | "permissoes" | "base" | "gerencial", string][]),
     [isAdmin, isSuper],
@@ -249,7 +250,7 @@ function AdminPanel() {
         <AdminUserLevels />
       ) : section === "permissoes" && isAdmin ? (
         <AdminAccessLevels />
-      ) : section === "base" && isAdmin ? (
+      ) : section === "base" ? (
         <AdminMemberRegistry />
       ) : (
       <>

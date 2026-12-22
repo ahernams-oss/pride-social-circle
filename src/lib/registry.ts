@@ -7,6 +7,15 @@ export type RegistryEntry = {
 
 export const onlyDigits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 
+export function registryEditEntry(entry: RegistryEntry): RegistryEntry {
+  const full_name = entry.full_name.trim();
+  const cpf = onlyDigits(entry.cpf);
+  const lion_number = onlyDigits(entry.lion_number);
+  if (!full_name) throw new Error("Informe o nome completo.");
+  if (cpf && cpf.length !== 11) throw new Error("O CPF deve ter 11 dígitos ou ficar vazio.");
+  return { full_name, cpf: cpf || null, lion_number: lion_number || null, birth_date: entry.birth_date || null };
+}
+
 type StoredRegistryEntry = RegistryEntry & { id: string };
 const normalizedName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 
